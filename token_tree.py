@@ -71,12 +71,13 @@ class TokenTree:
 
     def to_graphviz(self, show_token_id=True, show_log_prob=True, show_gen_count=True, show_message=True, top_down_tree=False):
         print(f"to_graphviz show_token_id = {show_token_id}")
+        edge_color = "#94a3b8"  # slate-400
         return f"""
         digraph "Token Tree" {{
             rankdir={"TB" if top_down_tree else "LR"};
             bgcolor=transparent;
             node [shape=rectangle ordering=out style=filled fillcolor=white color=white];
-            edge [color=white];
+            edge [color="{edge_color}" penwidth=1.2 arrowsize=0.7];
             {self.to_graphviz_node(show_token_id=show_token_id, show_log_prob=show_log_prob, show_gen_count=show_gen_count, show_message=show_message)}
         }}
         """

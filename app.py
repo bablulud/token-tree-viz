@@ -16,7 +16,8 @@ MAXIMUM_NUMBER_OF_RUNS = 100
 MAXIMUM_MAX_TOKENS = 50
 MAXIMUM_TOP_LOGPROBS = 10
 MAXIMUM_PROMPT_SIZE = 500
-BASE_PATH = os.environ.get("BASE_PATH", "/project/ttv")
+# BASE_PATH = os.environ.get("BASE_PATH", "/project/ttv")
+BASE_PATH = "/project/ttv"
 
 app = Blueprint("app", __name__, template_folder="templates", static_folder="static")
 
@@ -37,7 +38,10 @@ def index():
     show_token_id = bool(request.args.get("show_token_id") == "true")
     show_log_prob = bool(request.args.get("show_log_prob") == "true")
     show_gen_count = request.args.get("show_gen_count") is not None if request.args else True
-    show_message = bool(request.args.get("show_message") == "true")
+    if request.args:
+        show_message = bool(request.args.get("show_message") == "true")
+    else:
+        show_message = True
     top_down_tree = bool(request.args.get("top_down_tree") == "true")
     seed = int(request.args.get("seed", -1))
 
@@ -93,6 +97,10 @@ real_app = Flask(__name__)
 real_app.register_blueprint(app, url_prefix=BASE_PATH)
 
 def start_server():
+    print(f"DEBUG: BASE_PATH is '{BASE_PATH}'")
+    print(f"DEBUG: URL Rules:\n{real_app.url_map}")
+    if not os.environ.get("OPENAI_API_KEY"):
+        print("WARNING: OPENAI_API_KEY is not set!")
     real_app.run(host="0.0.0.0", port=4173, debug=True)
 
 def run_one_off():
