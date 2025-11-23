@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Token Tree Visualization | Leveling Up Data</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0F172A',
+                        secondary: '#334155',
+                        accent: '#2563eb',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@viz-js/viz@3.7.0/lib/viz-standalone.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        #graphviz svg {
+            width: 100%;
+            height: auto;
+            overflow: visible;
+            background-color: transparent;
+        }
+        #graphviz svg .node polygon {
+            filter: drop-shadow(0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06));
+        }
+        .nav-link {
+            @apply text-gray-600 hover:text-gray-900 font-medium transition-colors duration-200;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <div class="flex-shrink-0 flex items-center">
+                        <a href="https://levelingupdata.com/" class="flex items-center gap-2">
+                             <!-- Replace with actual SVG or Image if available, using text/emoji for now as placeholder matching the style -->
+                            <span class="text-xl font-bold tracking-tight text-gray-900">Leveling Up Data</span>
+                        </a>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8 items-center">
+                        <a href="https://levelingupdata.com/" class="text-gray-900 inline-flex items-center px-1 pt-1 text-sm font-medium">Home</a>
+                        <a href="https://levelingupdata.com/products" class="text-gray-500 hover:text-gray-900 inline-flex items-center px-1 pt-1 text-sm font-medium">Products</a>
+                        <a href="https://levelingupdata.com/blog" class="text-gray-500 hover:text-gray-900 inline-flex items-center px-1 pt-1 text-sm font-medium">Blog</a>
+                    </div>
+                </div>
+                <div class="hidden sm:ml-6 sm:flex sm:items-center gap-4">
+                     <a href="https://levelingupdata.com/contact" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm">Become a Client</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl mb-4">LLM Token Tree Visualization</h1>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Explore how Large Language Models select tokens. Visualize the probabilities, branching paths, and decision-making process behind every word.
+                </p>
+            </div>
+
+            <div class="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
+                <div class="p-6 sm:p-8 bg-gray-50 border-b border-gray-200">
+                     <form method="get" action="{{BASE_PATH}}" class="space-y-6">
+                        <div>
+                            <label for="prompt" class="block text-sm font-medium text-gray-700 mb-2">Prompt</label>
+                            <textarea name="prompt" rows="2" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-3" placeholder="Enter your prompt here...">{{prompt}}</textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <div>
+                                <label for="number_of_runs" class="block text-sm font-medium text-gray-700 mb-1">Execution Count</label>
+                                <input type="number" name="number_of_runs" value="{{number_of_runs}}" max="{{MAXIMUM_NUMBER_OF_RUNS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                                <p class="mt-1 text-xs text-gray-500">Max: {{MAXIMUM_NUMBER_OF_RUNS}}</p>
+                            </div>
+
+                            <div>
+                                <label for="max_tokens" class="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
+                                <input type="number" name="max_tokens" value="{{max_tokens}}" max="{{MAXIMUM_MAX_TOKENS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                                <p class="mt-1 text-xs text-gray-500">Max: {{MAXIMUM_MAX_TOKENS}}</p>
+                            </div>
+
+                            <div>
+                                <label for="top_logprobs" class="block text-sm font-medium text-gray-700 mb-1">Alternatives (Logprobs)</label>
+                                <input type="number" name="top_logprobs" value="{{top_logprobs}}" max="{{MAXIMUM_TOP_LOGPROBS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                                <p class="mt-1 text-xs text-gray-500">Max: {{MAXIMUM_TOP_LOGPROBS}}</p>
+                            </div>
+
+                            <div>
+                                <label for="seed" class="block text-sm font-medium text-gray-700 mb-1">Seed (-1 for random)</label>
+                                <input type="number" name="seed" value="{{seed}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-6 pt-2">
+                            <div class="relative flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input id="show_token_id" name="show_token_id" type="checkbox" value="true" {{"checked" if show_token_id else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <label for="show_token_id" class="font-medium text-gray-700">Show Token ID</label>
+                                </div>
+                            </div>
+                            <div class="relative flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input id="show_log_prob" name="show_log_prob" type="checkbox" value="true" {{"checked" if show_log_prob else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <label for="show_log_prob" class="font-medium text-gray-700">Show Log Prob</label>
+                                </div>
+                            </div>
+                            <div class="relative flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input id="show_gen_count" name="show_gen_count" type="checkbox" value="true" {{"checked" if show_gen_count else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <label for="show_gen_count" class="font-medium text-gray-700">Show Path Count</label>
+                                </div>
+                            </div>
+                             <div class="relative flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input id="show_message" name="show_message" type="checkbox" value="true" {{"checked" if show_message else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <label for="show_message" class="font-medium text-gray-700">Show Completion</label>
+                                </div>
+                            </div>
+                            <div class="relative flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input id="top_down_tree" name="top_down_tree" type="checkbox" value="true" {{"checked" if top_down_tree else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <label for="top_down_tree" class="font-medium text-gray-700">Top-Down Tree</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-4">
+                            <button type="submit" class="inline-flex justify-center py-2 px-6 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                                Generate Tree
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="p-6 bg-white min-h-[500px] flex justify-center items-center overflow-x-auto" id="visualization-container">
+                    <div id="graphviz" class="w-full text-center">
+                        {% if encoded_graphviz %}
+                            <!-- Graph renders here -->
+                        {% else %}
+                            <div class="text-gray-400 flex flex-col items-center">
+                                <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                                <p>Visualization will appear here after generation.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-12 bg-white rounded-xl p-8 shadow-sm border border-gray-100">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">About this Tool</h2>
+                <div class="prose max-w-none text-gray-600">
+                    <p>This interactive tool helps visualize how Large Language Models (LLMs) like GPT generate text. By sampling multiple times from the model's output distribution, we can build a tree of possible continuations.</p>
+                    <ul class="list-disc pl-5 space-y-2 mt-4">
+                        <li><strong>Nodes:</strong> Represent tokens (words or parts of words).</li>
+                        <li><strong>Edges:</strong> Represent the transition from one token to the next.</li>
+                        <li><strong>Colors:</strong> Indicate frequency of a path being chosen across multiple runs.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white border-t border-gray-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div class="col-span-1 md:col-span-1">
+                    <span class="text-xl font-bold tracking-tight text-white mb-4 block">Leveling Up Data</span>
+                    <p class="text-gray-400 text-sm">Insights To Make Smarter, Faster Decisions.</p>
+                </div>
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-300 tracking-wider uppercase mb-4">Menu</h3>
+                    <ul class="space-y-3">
+                        <li><a href="https://levelingupdata.com/" class="text-gray-400 hover:text-white transition-colors">Home</a></li>
+                        <li><a href="https://levelingupdata.com/about-us" class="text-gray-400 hover:text-white transition-colors">About Us</a></li>
+                        <li><a href="https://levelingupdata.com/blog" class="text-gray-400 hover:text-white transition-colors">Blog</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-300 tracking-wider uppercase mb-4">Products</h3>
+                    <ul class="space-y-3">
+                         <li><a href="https://getstarfish.app" class="text-gray-400 hover:text-white transition-colors">Starfish</a></li>
+                         <li><a href="https://levelingup.health" class="text-gray-400 hover:text-white transition-colors">Starfish for Health</a></li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="text-sm font-semibold text-gray-300 tracking-wider uppercase mb-4">Contact</h3>
+                    <ul class="space-y-3">
+                        <li><a href="mailto:hello@levelingupdata.com" class="text-gray-400 hover:text-white transition-colors">hello@levelingupdata.com</a></li>
+                        <li class="text-gray-400">(888) 433-1512</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-8 pt-8 border-t border-gray-800 text-center md:text-left">
+                <p class="text-gray-400 text-sm">&copy; 2025 Leveling Up Data. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function b64DecodeUnicode(str) {
+            if (!str) return "";
+            return decodeURIComponent(atob(str).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+        }
+
+        async function renderGraphviz(dot) {
+            if (!dot) return;
+            try {
+                const viz = await Viz.instance();
+                const graphvizElement = document.getElementById("graphviz");
+                graphvizElement.innerHTML = "";
+                graphvizElement.appendChild(viz.renderSVGElement(dot));
+            } catch (e) {
+                console.error("Graphviz rendering failed:", e);
+            }
+        }
+
+        let dot = b64DecodeUnicode("{{encoded_graphviz}}");
+        if (dot) {
+            renderGraphviz(dot);
+        }
+    </script>
+</body>
+</html>
