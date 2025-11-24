@@ -50,13 +50,14 @@ class TokenTree:
             other = ""
             if self.gen_count == 0:
                 # This one was a non-followed logprob
-                other = f"style=filled fillcolor=gray80"
+                other = f"style=\"rounded,filled\" fillcolor=gray80"
             if self.gen_count > 0:
-                other = f"style=filled fillcolor=\"{display_color}\""
+                other = f"style=\"rounded,filled\" fillcolor=\"{display_color}\""
             
-            output = f"n{self.node_id} [label=\"{label}\" {other}]\n"
+            output = f"n{self.node_id} [label=\"{label}\" {other} fontname=\"Inter, sans-serif\" margin=\"0.2,0.1\"]\n"
         else:
-            output = f"n{self.node_id} [shape=doublecircle label=\"\"]\n"
+            # Node 0: Use a box shape with image (will be replaced with AI icon via JavaScript)
+            output = f"n{self.node_id} [shape=box label=\"⭕\" width=1.2 height=1.2 style=\"rounded,filled\" fillcolor=white fontname=\"Inter, sans-serif\" margin=\"0.2,0.1\"]\n"
 
         for child in self.children.values():
             output += f"n{self.node_id} -> n{child.node_id}\n"
@@ -65,7 +66,7 @@ class TokenTree:
         if self.node_id > 0 and len(self.children) == 0 and show_message and self.last_message is not None:
             print(f"show_message = {show_message}")
             output += f"n{self.node_id} -> message{self.node_id}\n"
-            output += f"message{self.node_id} [label=\"{textwrap.fill(self.last_message, 40)}\" style=filled fillcolor=white]\n"
+            output += f"message{self.node_id} [label=\"{textwrap.fill(self.last_message, 40)}\" style=filled fillcolor=white fontname=\"Inter, sans-serif\" margin=\"0.2,0.1\"]\n"
 
         return output
 
@@ -76,7 +77,7 @@ class TokenTree:
         digraph "Token Tree" {{
             rankdir={"TB" if top_down_tree else "LR"};
             bgcolor=transparent;
-            node [shape=rectangle ordering=out style=filled fillcolor=white color=white];
+            node [shape=rectangle ordering=out style="rounded,filled" fillcolor=white color=white];
             edge [color="{edge_color}" penwidth=1.2 arrowsize=0.7];
             {self.to_graphviz_node(show_token_id=show_token_id, show_log_prob=show_log_prob, show_gen_count=show_gen_count, show_message=show_message)}
         }}

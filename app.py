@@ -54,6 +54,7 @@ def index():
     print(f"token_tree_builder.run({prompt}, model={MODEL}, n={number_of_runs}, max_tokens={max_tokens}, top_logprobs={top_logprobs}, seed={seed})")
     
     encoded_graphviz = ""
+    error_message = None
     if request.args: # Only generate if there are args (avoid auto-gen on first load if preferred, or generate default)
          # Actually, the original app generates on load with defaults.
          pass
@@ -70,6 +71,7 @@ def index():
         # print(encoded_graphviz)
     except Exception as e:
         print(f"Error generating tree: {e}")
+        error_message = str(e)
         # In a real app we might want to show an error message
 
     return render_template(
@@ -87,6 +89,7 @@ def index():
         show_message=show_message,
         top_down_tree=top_down_tree,
         encoded_graphviz=encoded_graphviz,
+        error_message=error_message,
         MAXIMUM_NUMBER_OF_RUNS=MAXIMUM_NUMBER_OF_RUNS,
         MAXIMUM_MAX_TOKENS=MAXIMUM_MAX_TOKENS,
         MAXIMUM_TOP_LOGPROBS=MAXIMUM_TOP_LOGPROBS,

@@ -4,171 +4,411 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Token Tree Visualization | Leveling Up Data</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#0F172A',
-                        secondary: '#334155',
-                        accent: '#2563eb',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Generated Tailwind CSS -->
+    <link rel="stylesheet" href="{{ url_for('app.static', filename='css/main.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@viz-js/viz@3.7.0/lib/viz-standalone.js"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* Mobile touch improvements */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        button, a, input, textarea, select {
+            touch-action: manipulation;
+        }
+        
         #graphviz svg {
             width: 100%;
             height: auto;
             overflow: visible;
             background-color: transparent;
+            max-width: 100%;
         }
+        
+        @media (max-width: 640px) {
+            #graphviz svg {
+                transform-origin: top left;
+            }
+        }
+        
         #graphviz svg .node polygon {
             filter: drop-shadow(0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06));
         }
         .nav-link {
             @apply text-gray-600 hover:text-gray-900 font-medium transition-colors duration-200;
         }
+        
+        #visualization-container {
+            position: relative;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* Responsive text sizing */
+        @media (max-width: 640px) {
+            html {
+                font-size: 14px;
+            }
+        }
+        
+        @media (min-width: 641px) and (max-width: 1024px) {
+            html {
+                font-size: 15px;
+            }
+        }
+        
+        @media (min-width: 1025px) {
+            html {
+                font-size: 16px;
+            }
+        }
+        
+        /* Threads Background Styles */
+        .threads-background {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            overflow: hidden;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0.75rem;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+        }
+        
+        @media (min-width: 640px) {
+            .threads-background {
+                height: 300px;
+                margin-top: 2rem;
+                margin-bottom: 2rem;
+                border-radius: 1rem;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .threads-background {
+                height: 400px;
+            }
+        }
+        
+        .threads-background::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(168, 85, 247, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 60%);
+            animation: threadsPulse 6s ease-in-out infinite;
+        }
+        
+        .threads-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .thread-path {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.4);
+            stroke-width: 1.5;
+            filter: blur(0.5px);
+            stroke-linecap: round;
+            animation: threadFlow 20s linear infinite;
+        }
+        
+        .thread-path:nth-child(1) {
+            stroke: rgba(99, 102, 241, 0.5);
+            animation-delay: 0s;
+            stroke-dasharray: 200 400;
+        }
+        
+        .thread-path:nth-child(2) {
+            stroke: rgba(168, 85, 247, 0.5);
+            animation-delay: -2s;
+            stroke-dasharray: 250 500;
+        }
+        
+        .thread-path:nth-child(3) {
+            stroke: rgba(59, 130, 246, 0.5);
+            animation-delay: -4s;
+            stroke-dasharray: 180 360;
+        }
+        
+        .thread-path:nth-child(4) {
+            stroke: rgba(236, 72, 153, 0.5);
+            animation-delay: -6s;
+            stroke-dasharray: 220 440;
+        }
+        
+        .thread-path:nth-child(5) {
+            stroke: rgba(99, 102, 241, 0.4);
+            animation-delay: -8s;
+            stroke-dasharray: 190 380;
+        }
+        
+        .thread-path:nth-child(6) {
+            stroke: rgba(168, 85, 247, 0.4);
+            animation-delay: -10s;
+            stroke-dasharray: 210 420;
+        }
+        
+        .thread-path:nth-child(7) {
+            stroke: rgba(59, 130, 246, 0.4);
+            animation-delay: -12s;
+            stroke-dasharray: 240 480;
+        }
+        
+        .thread-path:nth-child(8) {
+            stroke: rgba(236, 72, 153, 0.4);
+            animation-delay: -14s;
+            stroke-dasharray: 200 400;
+        }
+        
+        @keyframes threadFlow {
+            0% {
+                stroke-dashoffset: 0;
+                opacity: 0.3;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            50% {
+                opacity: 0.8;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                stroke-dashoffset: -600;
+                opacity: 0.3;
+            }
+        }
+        
+        @keyframes threadsPulse {
+            0%, 100% {
+                opacity: 0.6;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+        
+        /* Decrypted Text Animation */
+        .decrypted-text {
+            font-family: 'Courier New', monospace;
+        }
+        
+        .decrypted-char {
+            display: inline-block;
+            animation: decryptChar 0.1s;
+        }
+        
+        @keyframes decryptChar {
+            0% {
+                opacity: 0.3;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
     </style>
 </head>
 <body class="bg-gray-50 text-gray-900 flex flex-col min-h-screen">
 
-    <!-- Header -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex">
-                    <div class="flex-shrink-0 flex items-center">
-                        <a href="https://levelingupdata.com/" class="flex items-center gap-2">
-                             <!-- Replace with actual SVG or Image if available, using text/emoji for now as placeholder matching the style -->
-                            <span class="text-xl font-bold tracking-tight text-gray-900">Leveling Up Data</span>
+    <!-- React Header -->
+    <div id="react-header"></div>
+    
+    <!-- Fallback Header (hidden when React loads) -->
+    <header class="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60" style="display: none;" id="fallback-header">
+        <div class="container mx-auto px-4 lg:px-8">
+            <div class="flex h-16 items-center justify-between">
+                <a
+                    href="https://levelingupdata.com/"
+                    class="flex items-center gap-3 hover:opacity-80 active:opacity-70 px-3 py-2 -ml-3 rounded-md transition-opacity"
+                    aria-label="Leveling Up Data home"
+                >
+                    <img
+                        src="https://levelingupdata.com/assets/levelingupdata.png"
+                        alt="Leveling Up Data"
+                        class="h-9 w-auto sm:h-11"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                    />
+                    <span class="text-lg font-semibold text-[#F23535]" style="display: none;">Leveling Up Data</span>
+                    <span class="text-lg font-semibold text-[#F23535]">Leveling Up Data</span>
+                </a>
+
+                <div class="flex items-center gap-6">
+                    <nav class="hidden md:flex items-center gap-6">
+                        <a href="https://levelingupdata.com/" class="text-sm font-medium transition-colors hover:text-[#F23535] text-gray-900">
+                            Home
                         </a>
-                    </div>
-                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8 items-center">
-                        <a href="https://levelingupdata.com/" class="text-gray-900 inline-flex items-center px-1 pt-1 text-sm font-medium">Home</a>
-                        <a href="https://levelingupdata.com/products" class="text-gray-500 hover:text-gray-900 inline-flex items-center px-1 pt-1 text-sm font-medium">Products</a>
-                        <a href="https://levelingupdata.com/blog" class="text-gray-500 hover:text-gray-900 inline-flex items-center px-1 pt-1 text-sm font-medium">Blog</a>
-                    </div>
-                </div>
-                <div class="hidden sm:ml-6 sm:flex sm:items-center gap-4">
-                     <a href="https://levelingupdata.com/contact" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm">Become a Client</a>
+                        <a href="https://levelingupdata.com/blog" class="text-sm font-medium transition-colors hover:text-[#F23535] text-gray-600">
+                            Blog
+                        </a>
+                    </nav>
+
+                    <a
+                        href="https://cal.levelingupdata.com/team/levelingup/book-a-call"
+                        class="hidden md:inline-flex h-11 min-w-[11rem] items-center justify-center px-6 text-base font-semibold bg-[#F23535] hover:bg-[#d32f2f] text-white rounded-md transition-colors"
+                    >
+                        Become a Client
+                    </a>
+
+                    <button
+                        id="mobile-menu-toggle"
+                        class="md:hidden p-2 rounded-md hover:bg-gray-100 transition-colors"
+                        aria-label="Toggle mobile menu"
+                    >
+                        <svg id="menu-icon" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                        <svg id="close-icon" class="h-5 w-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
                 </div>
             </div>
+
+            <nav id="mobile-menu" class="md:hidden border-t py-4 hidden flex-col gap-2">
+                <a href="https://levelingupdata.com/" class="block px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 text-gray-900">
+                    Home
+                </a>
+                <a href="https://levelingupdata.com/blog" class="block px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 text-gray-600">
+                    Blog
+                </a>
+                <a
+                    href="https://cal.levelingupdata.com/team/levelingup/book-a-call"
+                    class="mt-3 h-11 w-full md:hidden flex items-center justify-center bg-[#F23535] hover:bg-[#d32f2f] text-white rounded-md text-sm font-semibold transition-colors"
+                >
+                    Become a Client
+                </a>
+            </nav>
         </div>
     </header>
 
     <!-- Main Content -->
     <main class="flex-grow">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8 lg:py-12">
             
-            <div class="text-center mb-12">
-                <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl mb-4">LLM Token Tree Visualization</h1>
-                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+            <div class="text-center mb-6 sm:mb-8 lg:mb-12">
+                <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3 sm:mb-4 px-2">LLM Token Tree Visualization</h1>
+                <p class="text-base sm:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto px-4">
                     Explore how Large Language Models select tokens. Visualize the probabilities, branching paths, and decision-making process behind every word.
                 </p>
             </div>
 
-            <div class="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
-                <div class="p-6 sm:p-8 bg-gray-50 border-b border-gray-200">
-                     <form method="get" action="{{BASE_PATH}}" class="space-y-6">
+            <div class="bg-white shadow-xl rounded-xl sm:rounded-2xl overflow-hidden border border-gray-100">
+                <div class="p-4 sm:p-6 lg:p-8 bg-gray-50 border-b border-gray-200 shadow-xl" style="box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);">
+                     <form method="get" action="{{BASE_PATH}}" class="space-y-4 sm:space-y-6">
                         <div>
                             <label for="prompt" class="block text-sm font-medium text-gray-700 mb-2">Prompt</label>
-                            <textarea name="prompt" rows="2" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-3" placeholder="Enter your prompt here...">{{prompt}}</textarea>
+                            <textarea name="prompt" rows="3" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full text-sm sm:text-base border-gray-300 rounded-md p-3 resize-y min-h-[80px]" placeholder="Enter your prompt here...">{{prompt}}</textarea>
                         </div>
 
-                        <div class="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div class="grid grid-cols-1 gap-y-4 sm:gap-y-6 gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
                             <div>
                                 <label for="number_of_runs" class="block text-sm font-medium text-gray-700 mb-1">Execution Count</label>
-                                <input type="number" name="number_of_runs" value="{{number_of_runs}}" max="{{MAXIMUM_NUMBER_OF_RUNS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                                <input type="number" name="number_of_runs" value="{{number_of_runs}}" max="{{MAXIMUM_NUMBER_OF_RUNS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full text-sm sm:text-base border-gray-300 rounded-md p-2.5 min-h-[44px]">
                                 <p class="mt-1 text-xs text-gray-500">Max: {{MAXIMUM_NUMBER_OF_RUNS}}</p>
                             </div>
 
                             <div>
                                 <label for="max_tokens" class="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
-                                <input type="number" name="max_tokens" value="{{max_tokens}}" max="{{MAXIMUM_MAX_TOKENS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                                <input type="number" name="max_tokens" value="{{max_tokens}}" max="{{MAXIMUM_MAX_TOKENS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full text-sm sm:text-base border-gray-300 rounded-md p-2.5 min-h-[44px]">
                                 <p class="mt-1 text-xs text-gray-500">Max: {{MAXIMUM_MAX_TOKENS}}</p>
                             </div>
 
                             <div>
                                 <label for="top_logprobs" class="block text-sm font-medium text-gray-700 mb-1">Alternatives (Logprobs)</label>
-                                <input type="number" name="top_logprobs" value="{{top_logprobs}}" max="{{MAXIMUM_TOP_LOGPROBS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                                <input type="number" name="top_logprobs" value="{{top_logprobs}}" max="{{MAXIMUM_TOP_LOGPROBS}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full text-sm sm:text-base border-gray-300 rounded-md p-2.5 min-h-[44px]">
                                 <p class="mt-1 text-xs text-gray-500">Max: {{MAXIMUM_TOP_LOGPROBS}}</p>
                             </div>
 
                             <div>
                                 <label for="seed" class="block text-sm font-medium text-gray-700 mb-1">Seed (-1 for random)</label>
-                                <input type="number" name="seed" value="{{seed}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md p-2">
+                                <input type="number" name="seed" value="{{seed}}" class="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full text-sm sm:text-base border-gray-300 rounded-md p-2.5 min-h-[44px]">
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-6 pt-2">
-                            <div class="relative flex items-start">
-                                <div class="flex items-center h-5">
-                                    <input id="show_token_id" name="show_token_id" type="checkbox" value="true" {{"checked" if show_token_id else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                        <div class="flex flex-wrap gap-4 sm:gap-6 pt-2">
+                            <div class="relative flex items-start min-h-[44px]">
+                                <div class="flex items-center h-5 mt-0.5">
+                                    <input id="show_token_id" name="show_token_id" type="checkbox" value="true" {{"checked" if show_token_id else ""}} class="focus:ring-blue-500 h-4 w-4 sm:h-5 sm:w-5 text-blue-600 border-gray-300 rounded touch-manipulation">
                                 </div>
-                                <div class="ml-3 text-sm">
-                                    <label for="show_token_id" class="font-medium text-gray-700">Show Token ID</label>
-                                </div>
-                            </div>
-                            <div class="relative flex items-start">
-                                <div class="flex items-center h-5">
-                                    <input id="show_log_prob" name="show_log_prob" type="checkbox" value="true" {{"checked" if show_log_prob else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
-                                </div>
-                                <div class="ml-3 text-sm">
-                                    <label for="show_log_prob" class="font-medium text-gray-700">Show Log Prob</label>
+                                <div class="ml-2 sm:ml-3 text-sm sm:text-base">
+                                    <label for="show_token_id" class="font-medium text-gray-700 cursor-pointer touch-manipulation">Show Token ID</label>
                                 </div>
                             </div>
-                            <div class="relative flex items-start">
-                                <div class="flex items-center h-5">
-                                    <input id="show_gen_count" name="show_gen_count" type="checkbox" value="true" {{"checked" if show_gen_count else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                            <div class="relative flex items-start min-h-[44px]">
+                                <div class="flex items-center h-5 mt-0.5">
+                                    <input id="show_log_prob" name="show_log_prob" type="checkbox" value="true" {{"checked" if show_log_prob else ""}} class="focus:ring-blue-500 h-4 w-4 sm:h-5 sm:w-5 text-blue-600 border-gray-300 rounded touch-manipulation">
                                 </div>
-                                <div class="ml-3 text-sm">
-                                    <label for="show_gen_count" class="font-medium text-gray-700">Show Path Count</label>
-                                </div>
-                            </div>
-                             <div class="relative flex items-start">
-                                <div class="flex items-center h-5">
-                                    <input id="show_message" name="show_message" type="checkbox" value="true" {{"checked" if show_message else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
-                                </div>
-                                <div class="ml-3 text-sm">
-                                    <label for="show_message" class="font-medium text-gray-700">Show Completion</label>
+                                <div class="ml-2 sm:ml-3 text-sm sm:text-base">
+                                    <label for="show_log_prob" class="font-medium text-gray-700 cursor-pointer touch-manipulation">Show Log Prob</label>
                                 </div>
                             </div>
-                            <div class="relative flex items-start">
-                                <div class="flex items-center h-5">
-                                    <input id="top_down_tree" name="top_down_tree" type="checkbox" value="true" {{"checked" if top_down_tree else ""}} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                            <div class="relative flex items-start min-h-[44px]">
+                                <div class="flex items-center h-5 mt-0.5">
+                                    <input id="show_gen_count" name="show_gen_count" type="checkbox" value="true" {{"checked" if show_gen_count else ""}} class="focus:ring-blue-500 h-4 w-4 sm:h-5 sm:w-5 text-blue-600 border-gray-300 rounded touch-manipulation">
                                 </div>
-                                <div class="ml-3 text-sm">
-                                    <label for="top_down_tree" class="font-medium text-gray-700">Top-Down Tree</label>
+                                <div class="ml-2 sm:ml-3 text-sm sm:text-base">
+                                    <label for="show_gen_count" class="font-medium text-gray-700 cursor-pointer touch-manipulation">Show Path Count</label>
+                                </div>
+                            </div>
+                             <div class="relative flex items-start min-h-[44px]">
+                                <div class="flex items-center h-5 mt-0.5">
+                                    <input id="show_message" name="show_message" type="checkbox" value="true" {{"checked" if show_message else ""}} class="focus:ring-blue-500 h-4 w-4 sm:h-5 sm:w-5 text-blue-600 border-gray-300 rounded touch-manipulation">
+                                </div>
+                                <div class="ml-2 sm:ml-3 text-sm sm:text-base">
+                                    <label for="show_message" class="font-medium text-gray-700 cursor-pointer touch-manipulation">Show Completion</label>
+                                </div>
+                            </div>
+                            <div class="relative flex items-start min-h-[44px]">
+                                <div class="flex items-center h-5 mt-0.5">
+                                    <input id="top_down_tree" name="top_down_tree" type="checkbox" value="true" {{"checked" if top_down_tree else ""}} class="focus:ring-blue-500 h-4 w-4 sm:h-5 sm:w-5 text-blue-600 border-gray-300 rounded touch-manipulation">
+                                </div>
+                                <div class="ml-2 sm:ml-3 text-sm sm:text-base">
+                                    <label for="top_down_tree" class="font-medium text-gray-700 cursor-pointer touch-manipulation">Top-Down Tree</label>
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex justify-end pt-4">
-                            <button type="submit" class="inline-flex justify-center py-2 px-6 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                            <button type="submit" class="inline-flex justify-center py-3 px-6 sm:py-2.5 sm:px-6 border border-transparent shadow-sm text-sm sm:text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors min-h-[44px] w-full sm:w-auto touch-manipulation">
                                 Generate Tree
                             </button>
                         </div>
                     </form>
                 </div>
 
-                <div class="p-6 bg-white min-h-[500px] flex justify-center items-center overflow-x-auto" id="visualization-container">
+                <div class="p-3 sm:p-4 lg:p-6 bg-white min-h-[400px] sm:min-h-[500px] flex justify-center items-center overflow-x-auto overflow-y-auto" id="visualization-container">
                     <div id="graphviz" class="w-full text-center">
-                        {% if encoded_graphviz %}
+                        {% if error_message %}
+                            <div class="text-red-600 flex flex-col items-center p-4 border border-red-200 rounded-lg bg-red-50">
+                                <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <p class="font-bold mb-1">Error generating visualization</p>
+                                <p class="text-sm">{{ error_message }}</p>
+                            </div>
+                        {% elif encoded_graphviz %}
                             <!-- Graph renders here -->
                         {% else %}
                             <div class="text-gray-400 flex flex-col items-center">
-                                <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                                <svg class="w-16 h-16 mb-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="12" cy="12" r="9" stroke="#F23535" stroke-width="2" fill="transparent"/>
+                                </svg>
                                 <p>Visualization will appear here after generation.</p>
                             </div>
                         {% endif %}
@@ -176,11 +416,11 @@
                 </div>
             </div>
             
-            <div class="mt-12 bg-white rounded-xl p-8 shadow-sm border border-gray-100">
-                <h2 class="text-2xl font-bold text-gray-900 mb-4">About this Tool</h2>
-                <div class="prose max-w-none text-gray-600">
+            <div class="mt-6 sm:mt-8 lg:mt-12 bg-white rounded-xl p-4 sm:p-6 lg:p-8 shadow-sm border border-gray-100">
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-3 sm:mb-4">About this Tool</h2>
+                <div class="prose max-w-none text-gray-600 text-sm sm:text-base">
                     <p>This interactive tool helps visualize how Large Language Models (LLMs) like GPT generate text. By sampling multiple times from the model's output distribution, we can build a tree of possible continuations.</p>
-                    <ul class="list-disc pl-5 space-y-2 mt-4">
+                    <ul class="list-disc pl-5 sm:pl-6 space-y-2 mt-4">
                         <li><strong>Nodes:</strong> Represent tokens (words or parts of words).</li>
                         <li><strong>Edges:</strong> Represent the transition from one token to the next.</li>
                         <li><strong>Colors:</strong> Indicate frequency of a path being chosen across multiple runs.</li>
@@ -190,42 +430,172 @@
         </div>
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-gray-900 text-white border-t border-gray-800 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-                <div class="col-span-1 md:col-span-1">
-                    <span class="text-xl font-bold tracking-tight text-white mb-4 block">Leveling Up Data</span>
-                    <p class="text-gray-400 text-sm">Insights To Make Smarter, Faster Decisions.</p>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-gray-300 tracking-wider uppercase mb-4">Menu</h3>
-                    <ul class="space-y-3">
-                        <li><a href="https://levelingupdata.com/" class="text-gray-400 hover:text-white transition-colors">Home</a></li>
-                        <li><a href="https://levelingupdata.com/about-us" class="text-gray-400 hover:text-white transition-colors">About Us</a></li>
-                        <li><a href="https://levelingupdata.com/blog" class="text-gray-400 hover:text-white transition-colors">Blog</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-gray-300 tracking-wider uppercase mb-4">Products</h3>
-                    <ul class="space-y-3">
-                         <li><a href="https://getstarfish.app" class="text-gray-400 hover:text-white transition-colors">Starfish</a></li>
-                         <li><a href="https://levelingup.health" class="text-gray-400 hover:text-white transition-colors">Starfish for Health</a></li>
-                    </ul>
-                </div>
-                 <div>
-                    <h3 class="text-sm font-semibold text-gray-300 tracking-wider uppercase mb-4">Contact</h3>
-                    <ul class="space-y-3">
-                        <li><a href="mailto:hello@levelingupdata.com" class="text-gray-400 hover:text-white transition-colors">hello@levelingupdata.com</a></li>
-                        <li class="text-gray-400">(888) 433-1512</li>
-                    </ul>
+    <!-- React Footer -->
+    <div id="react-footer"></div>
+    
+    <!-- Fallback Footer (hidden when React loads) -->
+    <footer class="site-footer mt-auto" style="width: 100%; border-top: 1px solid rgba(229, 231, 235, 1); background-color: rgba(17, 24, 39, 0.95); display: none;" id="fallback-footer">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8" style="width: 100%; max-width: 100%; padding-top: 3rem; padding-bottom: 3rem;">
+            <div style="display: flex; flex-direction: column; gap: 2rem;">
+                <div class="footer-main-row" style="display: flex; flex-direction: column; gap: 2rem;">
+                    <!-- Left Side: Logo -->
+                    <div style="display: flex; flex-direction: column; justify-content: start; gap: 0.75rem;">
+                        <a 
+                            href="https://levelingupdata.com/" 
+                            class="hover:opacity-80 active:opacity-70 transition-opacity"
+                            style="border-radius: 0.375rem; padding: 0.5rem; display: inline-block;"
+                        >
+                            <img
+                                src="https://levelingupdata.com/assets/levelingupdata.png"
+                                alt="Leveling Up Data"
+                                style="width: clamp(64px, 20vw, 84.375px); height: auto; aspect-ratio: 1 / 1; object-fit: contain;"
+                            />
+                        </a>
+                        <span style="font-size: 0.9375rem; font-weight: 600; color: #f23535;">
+                            Leveling Up Data
+                        </span>
+                        <span style="font-size: 0.875rem; font-weight: bold; color: rgba(156, 163, 175, 1); display: block; line-height: 1.5;">
+                            Insights To Make Smarter,<br />Faster Decisions
+                        </span>
+                        <!-- Social Links -->
+                        <nav style="display: flex; flex-direction: row; gap: 1rem; margin-top: 0.5rem;">
+                            <a href="https://www.facebook.com/levelingupdata" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" clip-rule="evenodd" />
+                                </svg>
+                            </a>
+                            <a href="https://www.instagram.com/levelingupdata/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.067.06 1.407.06 4.123v.08c0 2.643-.012 2.987-.06 4.043-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.067.048-1.407.06-4.123.06h-.08c-2.643 0-2.987-.012-4.043-.06-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.047-1.024-.06-1.379-.06-3.808v-.63c0-2.43.013-2.784.06-3.808.049-1.064.218-1.791.465-2.427a4.902 4.902 0 011.153-1.772A4.902 4.902 0 015.45 2.525c.636-.247 1.363-.416 2.427-.465C8.901 2.013 9.256 2 11.685 2h.63zm-.081 1.802h-.468c-2.456 0-2.784.011-3.807.058-.975.045-1.504.207-1.857.344-.467.182-.8.398-1.15.748-.35.35-.566.683-.748 1.15-.137.353-.3.882-.344 1.857-.047 1.023-.058 1.351-.058 3.807v.468c0 2.456.011 2.784.058 3.807.045.975.207 1.504.344 1.857.182.467.398.8.748 1.15.35.35.683.566 1.15.748.353.137.882.3 1.857.344 1.054.048 1.37.058 4.041.058h.08c2.597 0 2.917-.01 3.96-.058.976-.045 1.505-.207 1.858-.344.466-.182.8-.398 1.15-.748.35-.35.566-.683.748-1.15.137-.353.3-.882.344-1.857.048-1.055.058-1.37.058-4.041v-.08c0-2.597-.01-2.917-.058-3.96-.045-.976-.207-1.505-.344-1.858a3.097 3.097 0 00-.748-1.15 3.098 3.098 0 00-1.15-.748c-.353-.137-.882-.3-1.857-.344-1.023-.047-1.351-.058-3.807-.058zM12 6.865a5.135 5.135 0 110 10.27 5.135 5.135 0 010-10.27zm0 1.802a3.333 3.333 0 100 6.666 3.333 3.333 0 000-6.666zm5.338-3.205a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z" clip-rule="evenodd" />
+                                </svg>
+                            </a>
+                            <a href="https://www.linkedin.com/company/levelingupdata" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                                </svg>
+                            </a>
+                            <a href="https://bsky.app/profile/levelingupdata.bsky.social" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 10.8c-1.087-2.114-4.046-6.063-6.798-7.995C2.566 2.322 0 3.25 0 5.75c0 2.5 2 4.5 4.5 4.5 1.25 0 2.25-.625 3-.75-.125 1.125.5 2.625 2.25 3.75 1.125.75 2.625 1.125 4.125.75 0 1.5.375 3 2.25 3.75 2.25 1.125 4.5.375 5.25-1.125.75-1.5.375-3.75-1.125-5.25 1.5-.375 2.625-1.875 2.625-3.75 0-2.5-2.566-3.428-5.202-2.945C16.046 4.737 13.087 8.686 12 10.8z"/>
+                                </svg>
+                            </a>
+                        </nav>
+                    </div>
+
+                    <!-- Right Side: Menu, Legal and Contact -->
+                    <div class="footer-links-grid" style="display: flex; flex-direction: column; gap: 2rem;">
+                        <!-- Main Links -->
+                        <div>
+                            <h5 style="font-size: 1rem; font-weight: 600; color: rgba(243, 244, 246, 1); margin-bottom: 1rem;">
+                                Menu
+                            </h5>
+                            <nav style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <a href="https://levelingupdata.com/" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    Home
+                                </a>
+                                <a href="https://levelingupdata.com/about-us" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    About Us
+                                </a>
+                                <a href="https://levelingupdata.com/blog" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    Blog
+                                </a>
+                            </nav>
+                        </div>
+
+                        <!-- Products -->
+                        <div>
+                            <h5 style="font-size: 1rem; font-weight: 600; color: rgba(243, 244, 246, 1); margin-bottom: 1rem;">
+                                Products
+                            </h5>
+                            <nav style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <a href="https://getstarfish.app" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    Starfish
+                                </a>
+                                <a href="https://levelingup.health" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    Starfish for Health
+                                </a>
+                            </nav>
+                        </div>
+
+                        <!-- Legal Links -->
+                        <div>
+                            <h5 style="font-size: 1rem; font-weight: 600; color: rgba(243, 244, 246, 1); margin-bottom: 1rem;">
+                                Legal
+                            </h5>
+                            <nav style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <a href="https://levelingupdata.com/privacy-policy" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    Privacy Policy
+                                </a>
+                                <a href="https://levelingupdata.com/terms-of-service" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    Terms of Service
+                                </a>
+                                <a href="https://levelingupdata.com/affiliate-disclaimer" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem;">
+                                    Affiliate
+                                </a>
+                            </nav>
+                        </div>
+
+                        <!-- Contact Info -->
+                        <div>
+                            <h5 style="font-size: 1rem; font-weight: 600; color: rgba(243, 244, 246, 1); margin-bottom: 1rem;">
+                                Contact Info
+                            </h5>
+                            <nav style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <a href="mailto:hello@levelingupdata.com" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                    </svg>
+                                    hello@levelingupdata.com
+                                </a>
+                                <a href="tel:18884331512" class="text-gray-400 hover:text-white transition-colors" style="font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                                    </svg>
+                                    (888) 433-1512
+                                </a>
+                            </nav>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="mt-8 pt-8 border-t border-gray-800 text-center md:text-left">
-                <p class="text-gray-400 text-sm">&copy; 2025 Leveling Up Data. All rights reserved.</p>
+        </div>
+
+        <!-- Copyright -->
+        <div style="border-top: 1px solid rgba(75, 85, 99, 1); margin-top: 2rem; padding-top: 2rem; width: 100%;">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8" style="width: 100%; max-width: 100%;">
+                <p style="font-size: 0.875rem; color: rgba(156, 163, 175, 1); text-align: left; margin: 0; padding-bottom: 2rem;">
+                    © <span id="current-year">2025</span> Leveling Up Data. All rights reserved.
+                </p>
             </div>
         </div>
     </footer>
+
+    <!-- React Components -->
+    <script type="module" src="{{ url_for('app.static', filename='js/main.js') }}"></script>
+
+    <script>
+        // Mobile menu toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const menuIcon = document.getElementById('menu-icon');
+            const closeIcon = document.getElementById('close-icon');
+            
+            if (mobileMenuToggle && mobileMenu) {
+                mobileMenuToggle.addEventListener('click', function() {
+                    mobileMenu.classList.toggle('hidden');
+                    menuIcon.classList.toggle('hidden');
+                    closeIcon.classList.toggle('hidden');
+                });
+            }
+            
+            // Update copyright year
+            const yearElement = document.getElementById('current-year');
+            if (yearElement) {
+                yearElement.textContent = new Date().getFullYear();
+            }
+        });
+    </script>
 
     <script>
         function b64DecodeUnicode(str) {
@@ -235,17 +605,1532 @@
             }).join(''));
         }
 
+        function replaceNode0WithAIImage(svgElement) {
+            // Find node 0 (could be n0 or node0)
+            let node0 = svgElement.querySelector('g#n0, g#node0, g[id="n0"], g[id="node0"]');
+            if (!node0) {
+                // Try to find by checking all nodes
+                const allNodes = svgElement.querySelectorAll('g.node');
+                console.log('Searching for node 0 among', allNodes.length, 'nodes');
+                for (const node of allNodes) {
+                    const id = node.getAttribute('id');
+                    if (id === 'n0' || id === 'node0') {
+                        node0 = node;
+                        console.log('Found node 0 with ID:', id);
+                        break;
+                    }
+                }
+            }
+            
+            if (!node0) {
+                console.log('Node 0 not found in SVG. Checking edges to see if n0 exists in Graphviz...');
+                // Check if there are edges starting from n0 (which would indicate node 0 exists)
+                const allEdges = svgElement.querySelectorAll('g.edge');
+                let hasN0Edges = false;
+                allEdges.forEach((edge) => {
+                    const title = edge.querySelector('title');
+                    if (title) {
+                        const edgeText = title.textContent.trim();
+                        if (edgeText.startsWith('n0 ->') || edgeText.startsWith('node0 ->')) {
+                            hasN0Edges = true;
+                            console.log('Found edge from n0:', edgeText);
+                        }
+                    }
+                });
+                
+                if (hasN0Edges) {
+                    console.log('Node 0 exists in Graphviz but not rendered in SVG. This is normal - Graphviz may not render empty nodes.');
+                } else {
+                    console.log('No edges from n0 found. Node 0 may not exist in this tree structure.');
+                }
+                
+                // Check what the first/root node actually is
+                const allNodes = svgElement.querySelectorAll('g.node');
+                if (allNodes.length > 0) {
+                    const firstNode = allNodes[0];
+                    const firstNodeId = firstNode.getAttribute('id');
+                    console.log('First node in SVG has ID:', firstNodeId);
+                }
+                return;
+            }
+            
+            // Get the polygon to determine position and size
+            const polygon = node0.querySelector('polygon');
+            if (!polygon) {
+                console.log('No polygon found in node 0');
+                return;
+            }
+            
+            // Get polygon bounds
+            const bbox = polygon.getBBox();
+            const centerX = bbox.x + bbox.width / 2;
+            const centerY = bbox.y + bbox.height / 2;
+            const size = Math.min(bbox.width, bbox.height) * 0.8; // 80% of the smaller dimension
+            
+            // Remove existing polygon and text (including the ⭕ emoji)
+            console.log('Removing polygon and text from node 0');
+            polygon.remove();
+            
+            // Remove all text elements, including those that might be in nested structures
+            const texts = node0.querySelectorAll('text');
+            console.log(`Found ${texts.length} text elements in node 0`);
+            texts.forEach(text => {
+                // Check if text contains the emoji
+                if (text.textContent.includes('🔵') || text.textContent.includes('⭕')) {
+                    console.log('Removing emoji text from node 0:', text.textContent);
+                }
+                text.remove();
+            });
+            
+            // Also search for text elements that might be siblings or in different structures
+            const allTexts = svgElement.querySelectorAll('text');
+            let emojiTextsFound = 0;
+            allTexts.forEach(text => {
+                if (text.textContent.includes('🔵') || text.textContent.includes('⭕')) {
+                    emojiTextsFound++;
+                    // Check if this text is related to node 0 by checking its position
+                    try {
+                        const textBBox = text.getBBox();
+                        const nodeBBox = bbox;
+                        // If text is within or near node 0's bounds, remove it
+                        if (textBBox.x >= nodeBBox.x - 10 && textBBox.x <= nodeBBox.x + nodeBBox.width + 10 &&
+                            textBBox.y >= nodeBBox.y - 10 && textBBox.y <= nodeBBox.y + nodeBBox.height + 10) {
+                            console.log('Removing emoji text near node 0 at position:', textBBox.x, textBBox.y);
+                            text.remove();
+                        }
+                    } catch (e) {
+                        // If getBBox fails, just remove it if it's near the center
+                        console.log('Removing emoji text (getBBox failed, removing anyway)');
+                        text.remove();
+                    }
+                }
+            });
+            if (emojiTextsFound > 0) {
+                console.log(`Found and removed ${emojiTextsFound} emoji text elements in SVG`);
+            }
+            
+            // Create icon group
+            const aiIcon = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            aiIcon.setAttribute('class', 'ai-icon');
+            
+            // Original SVG viewBox is 0 0 54 48
+            const iconWidth = 54;
+            const iconHeight = 48;
+            const scale = size / Math.max(iconWidth, iconHeight);
+            
+            // Calculate position to center the icon
+            const x = centerX - (iconWidth * scale) / 2;
+            const y = centerY - (iconHeight * scale) / 2;
+            
+            aiIcon.setAttribute('transform', `translate(${x}, ${y}) scale(${scale})`);
+            
+            // Paths from node1.svg
+            const paths = [
+                { d: "M29.3549 21.2032C27.8275 19.6758 25.351 19.6758 23.8236 21.2032C22.2962 22.7306 22.2962 25.207 23.8236 26.7345C25.351 28.2619 27.8275 28.2619 29.3549 26.7345C30.8823 25.2071 30.8823 22.7306 29.3549 21.2032ZM31.9624 18.5957C28.9949 15.6282 24.1836 15.6283 21.2162 18.5957C18.2487 21.5632 18.2487 26.3744 21.2162 29.3419C24.1836 32.3094 28.9949 32.3094 31.9623 29.3419C34.9298 26.3745 34.9298 21.5632 31.9624 18.5957Z", fill: "#448BFF" },
+                { d: "M48.5142 21.6098C47.2114 20.307 45.0992 20.307 43.7964 21.6098C42.4936 22.9126 42.4936 25.0248 43.7964 26.3276C45.0992 27.6303 47.2114 27.6303 48.5142 26.3276C49.8169 25.0248 49.8169 22.9126 48.5142 21.6098ZM51.1216 19.0023C53.8645 21.7452 53.8645 26.1922 51.1216 28.935C48.3788 31.6778 43.9318 31.6778 41.1889 28.935C38.4461 26.1922 38.4461 21.7452 41.1889 19.0023C43.9318 16.2595 48.3788 16.2595 51.1216 19.0023Z", fill: "#448BFF" },
+                { d: "M9.38234 21.6098C8.07956 20.307 5.96735 20.307 4.66458 21.6098C3.3618 22.9126 3.36181 25.0248 4.66457 26.3276C5.96736 27.6303 8.07957 27.6303 9.38234 26.3276C10.6851 25.0248 10.6851 22.9126 9.38234 21.6098ZM11.9898 19.0023C14.7326 21.7452 14.7326 26.1922 11.9898 28.935C9.24697 31.6778 4.79997 31.6778 2.05713 28.935C-0.685708 26.1922 -0.685706 21.7452 2.05712 19.0023C4.79995 16.2595 9.24695 16.2595 11.9898 19.0023Z", fill: "#448BFF" },
+                { d: "M38.73 4.66458C37.4272 3.3618 35.315 3.36181 34.0122 4.66458C32.7095 5.96736 32.7095 8.07957 34.0122 9.38234C35.315 10.6851 37.4272 10.6851 38.73 9.38234C40.0328 8.07956 40.0328 5.96735 38.73 4.66458ZM41.3375 2.05712C44.0803 4.79996 44.0803 9.24695 41.3375 11.9898C38.5946 14.7326 34.1476 14.7326 31.4048 11.9898C28.662 9.24697 28.662 4.79997 31.4048 2.05713C34.1476 -0.685708 38.5946 -0.685706 41.3375 2.05712Z", fill: "#448BFF" },
+                { d: "M19.1665 38.5551C17.8637 37.2523 15.7515 37.2523 14.4487 38.5551C13.146 39.8579 13.146 41.9701 14.4487 43.2728C15.7515 44.5756 17.8637 44.5756 19.1665 43.2729C20.4693 41.9701 20.4693 39.8579 19.1665 38.5551ZM21.774 35.9476C24.5168 38.6905 24.5168 43.1375 21.774 45.8803C19.0311 48.6231 14.5841 48.6231 11.8413 45.8803C9.09846 43.1375 9.09846 38.6905 11.8413 35.9476C14.5841 33.2048 19.0311 33.2048 21.774 35.9476Z", fill: "#448BFF" },
+                { d: "M19.1665 4.66458C17.8637 3.3618 15.7515 3.36181 14.4487 4.66458C13.146 5.96736 13.146 8.07957 14.4487 9.38234C15.7515 10.6851 17.8637 10.6851 19.1665 9.38234C20.4693 8.07956 20.4693 5.96735 19.1665 4.66458ZM21.774 2.05712C24.5168 4.79996 24.5168 9.24695 21.774 11.9898C19.0311 14.7326 14.5841 14.7326 11.8413 11.9898C9.09846 9.24697 9.09846 4.79997 11.8413 2.05713C14.5841 -0.685708 19.0311 -0.685706 21.774 2.05712Z", fill: "#448BFF" },
+                { d: "M38.73 38.5551C37.4272 37.2523 35.315 37.2523 34.0122 38.5551C32.7095 39.8579 32.7095 41.9701 34.0122 43.2728C35.315 44.5756 37.4272 44.5756 38.73 43.2729C40.0328 41.9701 40.0328 39.8579 38.73 38.5551ZM41.3375 35.9476C44.0803 38.6905 44.0803 43.1375 41.3375 45.8803C38.5946 48.6231 34.1476 48.6231 31.4048 45.8803C28.662 43.1375 28.662 38.6905 31.4048 35.9476C34.1476 33.2048 38.5946 33.2048 41.3375 35.9476Z", fill: "#448BFF" },
+                { d: "M24.6346 27.3376C25.5166 27.8466 25.819 28.9741 25.31 29.8561L20.9834 37.354C20.4744 38.236 19.3469 38.5384 18.4649 38.0294C17.5829 37.5205 17.2805 36.3929 17.7895 35.511L22.1162 28.0131C22.6251 27.1311 23.7526 26.8287 24.6346 27.3376Z", fill: "#448BFF" },
+                { d: "M18.4649 9.90805C19.3469 9.39911 20.4744 9.70151 20.9834 10.5835L25.31 18.0814C25.819 18.9634 25.5166 20.0909 24.6346 20.5998C23.7526 21.1088 22.6251 20.8064 22.1162 19.9244L17.7895 12.4265C17.2805 11.5445 17.5829 10.417 18.4649 9.90805Z", fill: "#448BFF" },
+                { d: "M30.4981 23.9687C30.4981 22.9505 31.3236 22.125 32.3418 22.125H40.9706C41.9889 22.125 42.8143 22.9505 42.8143 23.9687C42.8143 24.987 41.9889 25.8125 40.9706 25.8125H32.3418C31.3236 25.8125 30.4981 24.987 30.4981 23.9687Z", fill: "#448BFF" }
+            ];
+            
+            paths.forEach(pathData => {
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathData.d);
+                path.setAttribute('fill', pathData.fill);
+                path.setAttribute('fill-rule', 'evenodd');
+                path.setAttribute('clip-rule', 'evenodd');
+                aiIcon.appendChild(path);
+            });
+            
+            node0.appendChild(aiIcon);
+            
+            // Double-check: remove any remaining text elements that might have been added after
+            setTimeout(() => {
+                const remainingTexts = node0.querySelectorAll('text');
+                remainingTexts.forEach(text => {
+                    if (text.textContent.includes('🔵') || text.textContent.includes('⭕')) {
+                        console.log('Removing remaining emoji text after icon insertion');
+                        text.remove();
+                    }
+                });
+            }, 50);
+            
+            console.log('Node 0 replaced with SVG icon from node1.svg');
+        }
+        
         async function renderGraphviz(dot) {
             if (!dot) return;
             try {
                 const viz = await Viz.instance();
                 const graphvizElement = document.getElementById("graphviz");
                 graphvizElement.innerHTML = "";
-                graphvizElement.appendChild(viz.renderSVGElement(dot));
+                const svgElement = viz.renderSVGElement(dot);
+                graphvizElement.appendChild(svgElement);
+                
+                // Wait a moment for SVG to fully render, then replace node 0
+                // Use multiple timeouts to catch late-rendered elements
+                setTimeout(() => {
+                    replaceNode0WithAIImage(svgElement);
+                }, 100);
+                
+                setTimeout(() => {
+                    replaceNode0WithAIImage(svgElement);
+                }, 500);
+                
+                setTimeout(() => {
+                    replaceNode0WithAIImage(svgElement);
+                    
+                    // Ensure node 0 is visible
+                    ensureNode0Visible(svgElement);
+                    
+                    // Make all nodes visible
+                    const allNodes = svgElement.querySelectorAll('g.node');
+                    allNodes.forEach(node => {
+                        node.setAttribute('opacity', '1');
+                        node.style.opacity = '1';
+                        
+                        const polygon = node.querySelector('polygon');
+                        if (polygon) {
+                            polygon.setAttribute('opacity', '1');
+                            polygon.style.opacity = '1';
+                        }
+                        
+                        const texts = node.querySelectorAll('text');
+                        texts.forEach(text => {
+                            text.setAttribute('opacity', '1');
+                            text.style.opacity = '1';
+                        });
+                    });
+                    
+                    // Make all edges visible
+                    const allEdges = svgElement.querySelectorAll('g.edge');
+                    allEdges.forEach(edge => {
+                        edge.setAttribute('opacity', '1');
+                        edge.style.opacity = '1';
+                    });
+                    
+                    // Apply polygon node fill color to completion text (with retries)
+                    applyCompletionTextColor(svgElement);
+                    setTimeout(() => applyCompletionTextColor(svgElement), 1000);
+                    setTimeout(() => applyCompletionTextColor(svgElement), 2000);
+                }, 50);
             } catch (e) {
                 console.error("Graphviz rendering failed:", e);
             }
         }
+        
+        // Helper function to check if a node is node 0
+        function isNode0(node) {
+            if (!node) return false;
+            const nodeId = node.getAttribute('id');
+            return nodeId === 'n0' || nodeId === 'node0';
+        }
+        
+        // Helper function to ensure node 0 is always visible
+        function ensureNode0Visible(svgElement) {
+            let node0 = svgElement.querySelector('g#n0, g#node0, g[id="n0"], g[id="node0"]');
+            if (!node0) {
+                const allNodes = svgElement.querySelectorAll('g.node');
+                for (const node of allNodes) {
+                    if (isNode0(node)) {
+                        node0 = node;
+                        break;
+                    }
+                }
+            }
+            if (node0) {
+                node0.setAttribute('opacity', '1');
+                node0.style.opacity = '1';
+                // Also ensure all children (AI icon elements) are visible
+                const children = node0.querySelectorAll('*');
+                children.forEach(child => {
+                    child.setAttribute('opacity', '1');
+                    child.style.opacity = '1';
+                });
+            }
+        }
+        
+        // Simple sequential loading function
+        function loadNodesSequentially(svgElement) {
+            // Helper function to find node by ID
+            function findNodeByIdLocal(nodeId) {
+                if (!nodeId) return null;
+                
+                const normalizedId = nodeId.replace(/^node/, 'n');
+                const alternativeId = nodeId.startsWith('n') ? 'node' + nodeId.substring(1) : null;
+                
+                let node = svgElement.querySelector(`g#${nodeId}, g[id="${nodeId}"]`);
+                if (!node) {
+                    node = svgElement.querySelector(`g#${normalizedId}, g[id="${normalizedId}"]`);
+                }
+                if (!node && alternativeId) {
+                    node = svgElement.querySelector(`g#${alternativeId}, g[id="${alternativeId}"]`);
+                }
+                
+                if (!node) {
+                    const allNodes = svgElement.querySelectorAll('g.node');
+                    for (const n of allNodes) {
+                        const id = n.getAttribute('id');
+                        if (id === nodeId || id === normalizedId || id === alternativeId) {
+                            node = n;
+                            break;
+                        }
+                    }
+                }
+                
+                return node;
+            }
+            
+            // Helper function to get node text
+            function getNodeTextLocal(node) {
+                const textElements = node.querySelectorAll('text');
+                let fullText = '';
+                textElements.forEach((textEl) => {
+                    const tspan = textEl.querySelector('tspan');
+                    if (tspan) {
+                        fullText += (tspan.textContent || '').trim() + ' ';
+                    } else {
+                        fullText += (textEl.textContent || '').trim() + ' ';
+                    }
+                });
+                return fullText.trim();
+            }
+            
+            // Build tree structure from edges to determine order
+            const edgeMap = new Map(); // parent -> [children]
+            const allEdges = svgElement.querySelectorAll('g.edge');
+            const allNodeIds = new Set();
+            const nodeOrder = [];
+            
+            // First, ensure node 0 is visible (if it exists)
+            // Note: Node 0 might not exist in the SVG if Graphviz doesn't render it
+            ensureNode0Visible(svgElement);
+            
+            // Hide all other nodes and edges initially
+            const allNodes = svgElement.querySelectorAll('g.node');
+            allNodes.forEach((node) => {
+                const nodeId = node.getAttribute('id');
+                if (nodeId && nodeId !== 'n0' && nodeId !== 'node0') {
+                    node.setAttribute('opacity', '0');
+                }
+            });
+            
+            const allEdgesList = svgElement.querySelectorAll('g.edge');
+            allEdgesList.forEach((edge) => {
+                edge.setAttribute('opacity', '0');
+            });
+            
+            const messageNodes = svgElement.querySelectorAll('g[id^="message"]');
+            messageNodes.forEach((node) => {
+                node.setAttribute('opacity', '0');
+            });
+            
+            // Build edge map
+            allEdges.forEach((edgeGroup) => {
+                const title = edgeGroup.querySelector('title');
+                if (title) {
+                    const edgeText = title.textContent.trim();
+                    const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                    if (match) {
+                        const sourceId = match[1];
+                        const targetId = match[2];
+                        
+                        allNodeIds.add(sourceId);
+                        allNodeIds.add(targetId);
+                        
+                        if (!targetId.startsWith('message')) {
+                            if (!edgeMap.has(sourceId)) {
+                                edgeMap.set(sourceId, []);
+                            }
+                            edgeMap.get(sourceId).push(targetId);
+                        }
+                    }
+                }
+            });
+            
+            // Find root node (n0 or node with no incoming edges)
+            let rootId = null;
+            const hasIncoming = new Set();
+            edgeMap.forEach((children, parent) => {
+                children.forEach(child => hasIncoming.add(child));
+            });
+            
+            for (const nodeId of allNodeIds) {
+                if (nodeId === 'n0' || nodeId === 'node0') {
+                    rootId = nodeId;
+                    break;
+                }
+            }
+            
+            if (!rootId) {
+                for (const nodeId of allNodeIds) {
+                    if (!hasIncoming.has(nodeId) && !nodeId.startsWith('message')) {
+                        rootId = nodeId;
+                        break;
+                    }
+                }
+            }
+            
+            // First, get all actual nodes that exist in the SVG
+            const actualNodeIds = new Set();
+            const allActualNodes = svgElement.querySelectorAll('g.node');
+            allActualNodes.forEach((node) => {
+                const id = node.getAttribute('id');
+                if (id && !id.startsWith('message')) {
+                    actualNodeIds.add(id);
+                }
+            });
+            
+            console.log('Actual nodes in SVG:', Array.from(actualNodeIds).slice(0, 20));
+            
+            // Traverse tree in breadth-first order, but only include nodes that exist
+            function traverseTree(nodeId, visited = new Set()) {
+                if (visited.has(nodeId) || nodeId.startsWith('message')) return;
+                
+                // Only add if node actually exists in SVG
+                if (!actualNodeIds.has(nodeId)) {
+                    // Try alternative ID formats
+                    const normalizedId = nodeId.replace(/^node/, 'n');
+                    const alternativeId = nodeId.startsWith('n') ? 'node' + nodeId.substring(1) : null;
+                    
+                    let foundId = null;
+                    if (actualNodeIds.has(normalizedId)) {
+                        foundId = normalizedId;
+                    } else if (alternativeId && actualNodeIds.has(alternativeId)) {
+                        foundId = alternativeId;
+                    }
+                    
+                    if (!foundId) {
+                        // Node doesn't exist, skip it but continue with children
+                        const children = edgeMap.get(nodeId) || [];
+                        children.forEach(child => {
+                            if (!visited.has(child)) {
+                                traverseTree(child, visited);
+                            }
+                        });
+                        return;
+                    }
+                    nodeId = foundId;
+                }
+                
+                visited.add(nodeId);
+                nodeOrder.push(nodeId);
+                
+                const children = edgeMap.get(nodeId) || [];
+                children.forEach(child => {
+                    if (!visited.has(child)) {
+                        traverseTree(child, visited);
+                    }
+                });
+            }
+            
+            if (rootId) {
+                // Make sure root exists
+                if (!actualNodeIds.has(rootId)) {
+                    const normalizedId = rootId.replace(/^node/, 'n');
+                    const alternativeId = rootId.startsWith('n') ? 'node' + rootId.substring(1) : null;
+                    if (actualNodeIds.has(normalizedId)) {
+                        rootId = normalizedId;
+                    } else if (alternativeId && actualNodeIds.has(alternativeId)) {
+                        rootId = alternativeId;
+                    }
+                }
+                if (actualNodeIds.has(rootId)) {
+                    traverseTree(rootId);
+                }
+            }
+            
+            // If no nodes in order, just use all actual nodes
+            if (nodeOrder.length === 0) {
+                actualNodeIds.forEach(id => {
+                    if (id !== 'n0' && id !== 'node0') {
+                        nodeOrder.push(id);
+                    }
+                });
+            }
+            
+            console.log('Node loading order:', nodeOrder.slice(0, 20), '... (total:', nodeOrder.length, ')');
+            
+            // Load nodes sequentially
+            nodeOrder.forEach((nodeId, index) => {
+                setTimeout(() => {
+                    // Skip node 0 (already visible)
+                    if (nodeId === 'n0' || nodeId === 'node0') {
+                        // Show edges from node 0
+                        showEdgesFromNode(svgElement, nodeId);
+                        return;
+                    }
+                    
+                    const node = findNodeByIdLocal(nodeId);
+                    if (!node) {
+                        // Try alternative formats
+                        const normalizedId = nodeId.replace(/^node/, 'n');
+                        const alternativeId = nodeId.startsWith('n') ? 'node' + nodeId.substring(1) : null;
+                        let foundNode = null;
+                        
+                        if (normalizedId !== nodeId) {
+                            foundNode = findNodeByIdLocal(normalizedId);
+                        }
+                        if (!foundNode && alternativeId) {
+                            foundNode = findNodeByIdLocal(alternativeId);
+                        }
+                        
+                        if (!foundNode) {
+                            console.log('Node not found:', nodeId);
+                            return;
+                        }
+                        
+                        // Use the found node with correct ID
+                        const correctId = foundNode.getAttribute('id');
+                        loadNodeWithId(foundNode, correctId, index);
+                        return;
+                    }
+                    
+                    loadNodeWithId(node, nodeId, index);
+                }, index * 200); // 200ms delay between each node
+            });
+            
+            // Helper function to load a node
+            function loadNodeWithId(node, nodeId, index) {
+                    
+                // Show the node
+                node.setAttribute('opacity', '1');
+                node.style.opacity = '1';
+                
+                const polygon = node.querySelector('polygon');
+                if (polygon) {
+                    polygon.setAttribute('opacity', '1');
+                    polygon.style.opacity = '1';
+                }
+                
+                // Get and animate text
+                const textElements = node.querySelectorAll('text');
+                textElements.forEach(text => {
+                    text.setAttribute('opacity', '1');
+                    text.style.opacity = '1';
+                });
+                
+                const fullText = getNodeTextLocal(node);
+                if (fullText && fullText.length > 0) {
+                    animateDecryptedText(node, fullText, svgElement, nodeId);
+                } else {
+                    // If no text, show edges immediately
+                    showEdgesFromNode(svgElement, nodeId, true);
+                }
+                // Note: edges will be shown when animation completes (in animateDecryptedText)
+            }
+            
+            // Also load message nodes after a delay
+            setTimeout(() => {
+                const messageNodesList = svgElement.querySelectorAll('g[id^="message"]');
+                messageNodesList.forEach((node, index) => {
+                    setTimeout(() => {
+                        node.setAttribute('opacity', '1');
+                        node.style.opacity = '1';
+                        const fullText = getNodeTextLocal(node);
+                        if (fullText && fullText.length > 0) {
+                            animateDecryptedText(node, fullText, svgElement, node.getAttribute('id'));
+                        }
+                    }, index * 100);
+                });
+            }, nodeOrder.length * 200);
+        }
+        
+        function showEdgesToNode(svgElement, targetNodeId, includeMessageNodes = false) {
+            if (!targetNodeId || !svgElement) return;
+            
+            // Normalize node ID - Graphviz uses "n1", "n2" in edges but SVG might have "node1", "node2"
+            // Extract numeric part and try all possible formats
+            const numericMatch = targetNodeId.match(/(\d+)$/);
+            if (!numericMatch) return;
+            
+            const numericPart = numericMatch[1];
+            const possibleIds = [
+                targetNodeId,                    // Original: "node1" or "n1"
+                targetNodeId.replace(/^node/, 'n'),  // "node1" -> "n1"
+                targetNodeId.startsWith('n') ? 'node' + numericPart : null,  // "n1" -> "node1"
+                'n' + numericPart,               // Just "n1"
+                'node' + numericPart             // Just "node1"
+            ].filter(id => id !== null);
+            
+            console.log('showEdgesToNode - targetNodeId:', targetNodeId, 'possibleIds:', possibleIds, 'includeMessageNodes:', includeMessageNodes);
+            
+            // Find all edges that connect to this node
+            const allEdges = svgElement.querySelectorAll('g.edge');
+            console.log('Total edges found:', allEdges.length);
+            
+            let edgesShown = 0;
+            allEdges.forEach((edgeGroup) => {
+                const title = edgeGroup.querySelector('title');
+                if (title) {
+                    const edgeText = title.textContent.trim();
+                    // Graphviz edge title format: "sourceId -> targetId"
+                    const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                    if (match) {
+                        const sourceId = match[1];
+                        const targetId = match[2];
+                        
+                        // Check if this edge connects to our target node (try all ID formats)
+                        const matchesTarget = possibleIds.some(id => targetId === id);
+                        
+                        // Show edges to polygon nodes always, and to message nodes if includeMessageNodes is true
+                        const isMessageNode = targetId.startsWith('message');
+                        const shouldShow = matchesTarget && (includeMessageNodes || !isMessageNode);
+                        
+                        if (shouldShow) {
+                            console.log('Showing edge:', edgeText, 'source:', sourceId, 'target:', targetId);
+                            edgeGroup.setAttribute('opacity', '1');
+                            edgesShown++;
+                        }
+                    }
+                }
+            });
+            
+            console.log('Edges shown for', targetNodeId, ':', edgesShown);
+        }
+        
+        function showEdgesFromNode(svgElement, sourceNodeId, includeMessageNodes = false) {
+            if (!sourceNodeId || !svgElement) return;
+            
+            // Normalize node ID - Graphviz uses "n1", "n2" in edges but SVG might have "node1", "node2"
+            // Extract numeric part and try all possible formats
+            const numericMatch = sourceNodeId.match(/(\d+)$/);
+            if (!numericMatch) return;
+            
+            const numericPart = numericMatch[1];
+            // Create a set of all possible ID formats for matching
+            const possibleIds = new Set([
+                sourceNodeId,                    // Original: "node1" or "n1"
+                sourceNodeId.replace(/^node/, 'n'),  // "node1" -> "n1"
+                sourceNodeId.startsWith('n') && !sourceNodeId.startsWith('node') ? 'node' + numericPart : null,  // "n1" -> "node1"
+                'n' + numericPart,               // Just "n1"
+                'node' + numericPart             // Just "node1"
+            ].filter(id => id !== null));
+            
+            // Find all edges that start from this node
+            const allEdges = svgElement.querySelectorAll('g.edge');
+            
+            let edgesShown = 0;
+            allEdges.forEach((edgeGroup) => {
+                // Skip if already visible
+                const currentOpacity = edgeGroup.getAttribute('opacity');
+                if (currentOpacity === '1') {
+                    // Edge already shown, but check if we need to show it for message nodes
+                    const title = edgeGroup.querySelector('title');
+                    if (title && includeMessageNodes) {
+                        const edgeText = title.textContent.trim();
+                        const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                        if (match) {
+                            const targetId = match[2];
+                            if (targetId.startsWith('message')) {
+                                // Already visible, count it
+                                edgesShown++;
+                            }
+                        }
+                    }
+                    return;
+                }
+                
+                const title = edgeGroup.querySelector('title');
+                if (title) {
+                    const edgeText = title.textContent.trim();
+                    // Graphviz edge title format: "sourceId -> targetId"
+                    const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                    if (match) {
+                        const sourceId = match[1];
+                        const targetId = match[2];
+                        
+                        // Check if this edge starts from our source node (try all ID formats)
+                        const matchesSource = possibleIds.has(sourceId);
+                        
+                        // Show edges from polygon nodes always, and to message nodes if includeMessageNodes is true
+                        const isMessageTarget = targetId.startsWith('message');
+                        const shouldShow = matchesSource && (includeMessageNodes || !isMessageTarget);
+                        
+                        if (shouldShow) {
+                            edgeGroup.setAttribute('opacity', '1');
+                            edgesShown++;
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Check if arrows pointing to a node are visible
+        function areArrowsToNodeVisible(svgElement, targetNodeId) {
+            if (!targetNodeId || !svgElement) return false;
+            
+            // Normalize node ID
+            const numericMatch = targetNodeId.match(/(\d+)$/);
+            if (!numericMatch) return false;
+            
+            const numericPart = numericMatch[1];
+            const possibleIds = [
+                targetNodeId,
+                targetNodeId.replace(/^node/, 'n'),
+                targetNodeId.startsWith('n') ? 'node' + numericPart : null,
+                'n' + numericPart,
+                'node' + numericPart
+            ].filter(id => id !== null);
+            
+            // Find all edges that connect to this node
+            const allEdges = svgElement.querySelectorAll('g.edge');
+            
+            for (const edgeGroup of allEdges) {
+                const title = edgeGroup.querySelector('title');
+                if (title) {
+                    const edgeText = title.textContent.trim();
+                    const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                    if (match) {
+                        const targetId = match[2];
+                        const matchesTarget = possibleIds.some(id => targetId === id);
+                        
+                        if (matchesTarget) {
+                            // Check if this edge is visible
+                            const opacity = edgeGroup.getAttribute('opacity');
+                            if (opacity === '1' || (opacity === null && edgeGroup.style.opacity !== '0')) {
+                                return true; // At least one arrow to this node is visible
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return false; // No visible arrows found
+        }
+        
+        // Check if node has any incoming edges
+        function hasIncomingEdges(svgElement, nodeId, edgeMap, allEdges) {
+            // Check in edgeMap
+            for (const [sourceId, children] of edgeMap.entries()) {
+                if (children.includes(nodeId)) {
+                    return true;
+                }
+            }
+            
+            // Also check in actual SVG edges
+            const numericMatch = nodeId.match(/(\d+)$/);
+            if (!numericMatch) return false;
+            
+            const numericPart = numericMatch[1];
+            const possibleIds = [
+                nodeId,
+                nodeId.replace(/^node/, 'n'),
+                nodeId.startsWith('n') ? 'node' + numericPart : null,
+                'n' + numericPart,
+                'node' + numericPart
+            ].filter(id => id !== null);
+            
+            for (const edgeGroup of allEdges) {
+                const title = edgeGroup.querySelector('title');
+                if (title) {
+                    const edgeText = title.textContent.trim();
+                    const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                    if (match) {
+                        const targetId = match[2];
+                        if (possibleIds.some(id => targetId === id)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            
+            return false;
+        }
+        
+        function applyDecryptedTextAnimation(svgElement) {
+            // Wait a bit for SVG to fully render
+            setTimeout(() => {
+                // Build tree structure from edges
+                const edgeMap = new Map(); // parent -> [children]
+                const messageEdgeMap = new Map(); // polygon node -> message node
+                const allEdges = svgElement.querySelectorAll('g.edge');
+                const allNodeIds = new Set();
+                
+                allEdges.forEach((edgeGroup) => {
+                    const title = edgeGroup.querySelector('title');
+                    if (title) {
+                        const edgeText = title.textContent.trim();
+                        const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                        if (match) {
+                            const sourceId = match[1];
+                            const targetId = match[2];
+                            
+                            allNodeIds.add(sourceId);
+                            allNodeIds.add(targetId);
+                            
+                            if (targetId.startsWith('message')) {
+                                // Track edges to message nodes separately
+                                if (!messageEdgeMap.has(sourceId)) {
+                                    messageEdgeMap.set(sourceId, []);
+                                }
+                                messageEdgeMap.get(sourceId).push(targetId);
+                            } else {
+                                // Track polygon node relationships
+                                if (!edgeMap.has(sourceId)) {
+                                    edgeMap.set(sourceId, []);
+                                }
+                                edgeMap.get(sourceId).push(targetId);
+                            }
+                        }
+                    }
+                });
+                
+                // Find root node (n0 or node0, or node with no incoming edges)
+                let rootId = null;
+                const hasIncoming = new Set();
+                edgeMap.forEach((children, parent) => {
+                    children.forEach(child => hasIncoming.add(child));
+                });
+                
+                // Try to find root by ID first
+                for (const nodeId of allNodeIds) {
+                    if (nodeId === 'n0' || nodeId === 'node0') {
+                        rootId = nodeId;
+                        break;
+                    }
+                }
+                
+                // If not found, find node with no incoming edges
+                if (!rootId) {
+                    for (const nodeId of allNodeIds) {
+                        if (!hasIncoming.has(nodeId) && !nodeId.startsWith('message')) {
+                            rootId = nodeId;
+                            break;
+                        }
+                    }
+                }
+                
+                // If still no root, use first node
+                if (!rootId && allNodeIds.size > 0) {
+                    rootId = Array.from(allNodeIds).find(id => !id.startsWith('message')) || Array.from(allNodeIds)[0];
+                }
+                
+                console.log('Edge map:', edgeMap);
+                console.log('All node IDs:', Array.from(allNodeIds));
+                console.log('Root ID found:', rootId);
+                console.log('Has incoming:', Array.from(hasIncoming));
+                
+                let nodeIndex = 0;
+                const loadedNodes = new Set(); // Track which nodes have been loaded
+                
+                // Helper function to get node text
+                function getNodeText(node) {
+                    const textElements = node.querySelectorAll('text');
+                    let fullText = '';
+                    textElements.forEach((textEl) => {
+                        const tspan = textEl.querySelector('tspan');
+                        if (tspan) {
+                            fullText += (tspan.textContent || '').trim() + ' ';
+                        } else {
+                            fullText += (textEl.textContent || '').trim() + ' ';
+                        }
+                    });
+                    return fullText.trim();
+                }
+                
+                // Helper function to find node by ID
+                function findNodeById(nodeId) {
+                    if (!nodeId) return null;
+                    
+                    // Try multiple ID formats
+                    const normalizedId = nodeId.replace(/^node/, 'n');
+                    const alternativeId = nodeId.startsWith('n') ? 'node' + nodeId.substring(1) : null;
+                    
+                    // Try direct ID match
+                    let node = svgElement.querySelector(`g.node[id="${nodeId}"]`);
+                    if (!node) {
+                        node = svgElement.querySelector(`g#${nodeId}`);
+                    }
+                    if (!node) {
+                        // Try with class selector
+                        node = svgElement.querySelector(`g.node#${nodeId}`);
+                    }
+                    
+                    // Try normalized ID
+                    if (!node && normalizedId !== nodeId) {
+                        node = svgElement.querySelector(`g.node[id="${normalizedId}"]`);
+                        if (!node) {
+                            node = svgElement.querySelector(`g#${normalizedId}`);
+                        }
+                        if (!node) {
+                            node = svgElement.querySelector(`g.node#${normalizedId}`);
+                        }
+                    }
+                    
+                    // Try alternative ID
+                    if (!node && alternativeId) {
+                        node = svgElement.querySelector(`g.node[id="${alternativeId}"]`);
+                        if (!node) {
+                            node = svgElement.querySelector(`g#${alternativeId}`);
+                        }
+                        if (!node) {
+                            node = svgElement.querySelector(`g.node#${alternativeId}`);
+                        }
+                    }
+                    
+                    // If still not found, try to find by checking all nodes
+                    if (!node) {
+                        const allNodes = svgElement.querySelectorAll('g.node');
+                        for (const n of allNodes) {
+                            const id = n.getAttribute('id');
+                            if (id === nodeId || id === normalizedId || id === alternativeId) {
+                                node = n;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (!node) {
+                        console.log('Node not found for ID:', nodeId, 'tried formats:', [nodeId, normalizedId, alternativeId].filter(Boolean));
+                        // Debug: list all node IDs
+                        const allNodes = svgElement.querySelectorAll('g.node');
+                        const allIds = Array.from(allNodes).map(n => n.getAttribute('id')).filter(Boolean);
+                        console.log('Available node IDs:', allIds.slice(0, 10), '... (showing first 10)');
+                    }
+                    
+                    return node;
+                }
+                
+                // Function to load a node (show it and start animation)
+                function loadNode(nodeId, isRoot = false) {
+                    // Skip if already loaded
+                    if (loadedNodes.has(nodeId)) {
+                        console.log('Node', nodeId, 'already loaded, skipping');
+                        return;
+                    }
+                    
+                    // For non-root nodes, check if arrows pointing to them are visible
+                    if (!isRoot) {
+                        if (!areArrowsToNodeVisible(svgElement, nodeId)) {
+                            console.log('Node', nodeId, 'waiting for arrows to become visible');
+                            return; // Don't load yet, wait for arrows
+                        }
+                    }
+                    
+                    loadedNodes.add(nodeId);
+                    console.log('Attempting to load node:', nodeId, 'isRoot:', isRoot);
+                    
+                    const node = findNodeById(nodeId);
+                    if (!node) {
+                        console.error('Node not found for ID:', nodeId);
+                        // Try to find ANY node to see what's available
+                        const allNodes = svgElement.querySelectorAll('g.node');
+                        console.log('Total nodes in SVG:', allNodes.length);
+                        if (allNodes.length > 0) {
+                            const firstNode = allNodes[0];
+                            const firstNodeId = firstNode.getAttribute('id');
+                            const firstNodeClasses = firstNode.getAttribute('class');
+                            console.log('First node example - ID:', firstNodeId, 'Classes:', firstNodeClasses);
+                            // Try to find by searching all nodes
+                            for (const n of allNodes) {
+                                const id = n.getAttribute('id');
+                                if (id && (id === nodeId || id.includes(nodeId) || nodeId.includes(id))) {
+                                    console.log('Found node by searching all nodes:', id);
+                                    // Use this node instead
+                                    const actualNode = n;
+                                    const actualId = id;
+                                    // Continue with this node
+                                    if (actualNode) {
+                                        const polygon = actualNode.querySelector('polygon');
+                                        if (!polygon) {
+                                            console.log('No polygon found for node:', actualId);
+                                            return;
+                                        }
+                                        
+                                        const fullText = getNodeText(actualNode);
+                                        const currentIndex = nodeIndex;
+                                        
+                                        setTimeout(() => {
+                                            console.log('Loading node with found ID:', actualId);
+                                            actualNode.setAttribute('opacity', '1');
+                                            if (fullText && fullText.length > 0) {
+                                                animateDecryptedText(actualNode, fullText, svgElement, actualId);
+                                            }
+                                        }, currentIndex * 50);
+                                        nodeIndex++;
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                        return;
+                    }
+                    
+                    // Skip message nodes in main loading
+                    if (nodeId.startsWith('message')) {
+                        return;
+                    }
+                    
+                    // Check if this is node 0 (which has AI icon instead of polygon)
+                    const isNode0 = nodeId === 'n0' || nodeId === 'node0';
+                    
+                    // For node 0, ensure it's visible and trigger edges immediately
+                    if (isNode0) {
+                        ensureNode0Visible(svgElement);
+                        // Node 0 has no text, so immediately show edges from it
+                        setTimeout(() => {
+                            console.log('Node 0 loaded, showing edges from it');
+                            showEdgesFromNode(svgElement, nodeId);
+                            triggerTargetNodeLoad(nodeId);
+                        }, 100);
+                        return;
+                    }
+                    
+                    const polygon = node.querySelector('polygon');
+                    if (!polygon) {
+                        console.log('No polygon found for node:', nodeId);
+                        return;
+                    }
+                    
+                    const fullText = getNodeText(node);
+                    const currentIndex = nodeIndex;
+                    
+                    console.log('Scheduling load for node:', nodeId, 'isRoot:', isRoot, 'hasText:', fullText.length > 0);
+                    
+                    // For root node, show immediately; others wait for delay
+                    const delay = isRoot ? 0 : currentIndex * 50;
+                    
+                    setTimeout(() => {
+                        // Show node when it loads
+                        console.log('Loading node now:', nodeId, 'opacity before:', node.getAttribute('opacity'));
+                        node.setAttribute('opacity', '1');
+                        // Also ensure the node group itself is visible
+                        node.style.opacity = '1';
+                        // Make sure polygon and text are visible too
+                        const polygon = node.querySelector('polygon');
+                        if (polygon) {
+                            polygon.setAttribute('opacity', '1');
+                            polygon.style.opacity = '1';
+                        }
+                        const texts = node.querySelectorAll('text');
+                        texts.forEach(text => {
+                            text.setAttribute('opacity', '1');
+                            text.style.opacity = '1';
+                        });
+                        console.log('Node', nodeId, 'opacity after:', node.getAttribute('opacity'));
+                        
+                        if (fullText && fullText.length > 0) {
+                            console.log('Starting decrypt animation for node:', nodeId, 'text length:', fullText.length);
+                            animateDecryptedText(node, fullText, svgElement, nodeId);
+                        } else {
+                            console.log('Node', nodeId, 'has no text, showing without animation');
+                            // Even without text, trigger edge showing after a delay
+                            setTimeout(() => {
+                                showEdgesFromNode(svgElement, nodeId);
+                                if (typeof window.triggerNodeLoad === 'function') {
+                                    window.triggerNodeLoad(nodeId);
+                                }
+                            }, 100);
+                        }
+                    }, delay);
+                    nodeIndex++;
+                }
+                
+                // Function to load a message node
+                function loadMessageNode(messageId) {
+                    if (loadedNodes.has(messageId)) {
+                        return;
+                    }
+                    
+                    // Check if arrows pointing to message node are visible
+                    if (!areArrowsToNodeVisible(svgElement, messageId)) {
+                        return; // Don't load yet, wait for arrows
+                    }
+                    
+                    loadedNodes.add(messageId);
+                    
+                    const messageNode = svgElement.querySelector(`g[id="${messageId}"], g#${messageId}`);
+                    if (!messageNode) {
+                        return;
+                    }
+                    
+                    const textElements = messageNode.querySelectorAll('text');
+                    if (textElements.length > 0) {
+                        let fullText = '';
+                        textElements.forEach((textEl) => {
+                            const tspan = textEl.querySelector('tspan');
+                            if (tspan) {
+                                fullText += tspan.textContent || '';
+                            } else {
+                                fullText += textEl.textContent || '';
+                            }
+                        });
+                        
+                        if (fullText.trim()) {
+                            const currentIndex = nodeIndex;
+                            setTimeout(() => {
+                                messageNode.setAttribute('opacity', '1');
+                                animateDecryptedText(messageNode, fullText.trim(), svgElement, messageId);
+                            }, currentIndex * 200);
+                            nodeIndex++;
+                        }
+                    }
+                }
+                
+                // Function to trigger loading of target nodes when arrows become visible
+                function triggerTargetNodeLoad(sourceNodeId) {
+                    const allEdges = svgElement.querySelectorAll('g.edge');
+                    const numericMatch = sourceNodeId.match(/(\d+)$/);
+                    if (!numericMatch) return;
+                    
+                    const numericPart = numericMatch[1];
+                    const possibleIds = [
+                        sourceNodeId,
+                        sourceNodeId.replace(/^node/, 'n'),
+                        sourceNodeId.startsWith('n') ? 'node' + numericPart : null,
+                        'n' + numericPart,
+                        'node' + numericPart
+                    ].filter(id => id !== null);
+                    
+                    allEdges.forEach((edgeGroup) => {
+                        const title = edgeGroup.querySelector('title');
+                        if (title) {
+                            const edgeText = title.textContent.trim();
+                            const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                            if (match) {
+                                const sourceId = match[1];
+                                const targetId = match[2];
+                                
+                                // Check if this edge starts from our source node
+                                if (possibleIds.some(id => sourceId === id)) {
+                                    // Now that arrow is visible, load the target node
+                                    if (targetId.startsWith('message')) {
+                                        // Load message node
+                                        const showMessageCheckbox = document.getElementById('show_message');
+                                        if (showMessageCheckbox && showMessageCheckbox.checked) {
+                                            loadMessageNode(targetId);
+                                        }
+                                    } else {
+                                        // Load polygon node
+                                        loadNode(targetId, false);
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+                
+                // Store function globally so animation completion can call it
+                window.triggerNodeLoad = triggerTargetNodeLoad;
+                
+                // Load root node immediately (no incoming arrows)
+                const allNodes = svgElement.querySelectorAll('g.node');
+                const allNodeIdsInSVG = Array.from(allNodes).map(n => n.getAttribute('id')).filter(Boolean);
+                console.log('All node IDs in SVG (first 20):', allNodeIdsInSVG.slice(0, 20));
+                
+                if (rootId) {
+                    console.log('Loading root node:', rootId);
+                    
+                    // Try to find the root node with all possible ID formats
+                    let rootNode = findNodeById(rootId);
+                    
+                    // If not found, try to find by matching the ID in the actual SVG
+                    if (!rootNode) {
+                        console.log('Root node not found with findNodeById, searching all nodes...');
+                        for (const node of allNodes) {
+                            const nodeId = node.getAttribute('id');
+                            if (nodeId === rootId || 
+                                nodeId === rootId.replace(/^n/, 'node') || 
+                                nodeId === rootId.replace(/^node/, 'n')) {
+                                console.log('Found root node by searching:', nodeId);
+                                rootNode = node;
+                                // Update rootId to match the actual ID
+                                rootId = nodeId;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (rootNode) {
+                        console.log('Root node found, loading:', rootId);
+                        // If root is node 0, ensure it's visible immediately
+                        if (rootId === 'n0' || rootId === 'node0') {
+                            console.log('Root is node 0, ensuring visibility and triggering edges');
+                            ensureNode0Visible(svgElement);
+                            // Also mark it as loaded
+                            if (!loadedNodes.has(rootId)) {
+                                loadedNodes.add(rootId);
+                            }
+                            // Node 0 needs to trigger edges immediately
+                            setTimeout(() => {
+                                console.log('Root node 0 loaded, showing edges from it');
+                                showEdgesFromNode(svgElement, rootId);
+                                triggerTargetNodeLoad(rootId);
+                            }, 200); // Slightly longer delay to ensure SVG is ready
+                        } else {
+                            // For other root nodes, load normally
+                            console.log('Root node is not node 0, loading normally:', rootId);
+                            rootNode.setAttribute('opacity', '1');
+                            rootNode.style.opacity = '1';
+                            console.log('Root node opacity set to 1');
+                            loadNode(rootId, true);
+                        }
+                    } else {
+                        console.error('Root node not found, trying fallback');
+                        // Fallback: find first node without incoming edges
+                        let fallbackFound = false;
+                        for (const node of allNodes) {
+                            const nodeId = node.getAttribute('id');
+                            if (nodeId && !nodeId.startsWith('message') && !hasIncomingEdges(svgElement, nodeId, edgeMap, allEdges)) {
+                                console.log('Found fallback root node:', nodeId);
+                                loadNode(nodeId, true);
+                                fallbackFound = true;
+                                break;
+                            }
+                        }
+                        
+                        // If still no root found, load first available node
+                        if (!fallbackFound && allNodes.length > 0) {
+                            const firstNode = allNodes[0];
+                            const firstNodeId = firstNode.getAttribute('id');
+                            if (firstNodeId && !firstNodeId.startsWith('message')) {
+                                console.log('Loading first available node as root:', firstNodeId);
+                                loadNode(firstNodeId, true);
+                            }
+                        }
+                    }
+                } else {
+                    // Fallback: if no root found, load first node immediately
+                    console.log('No root found, loading first node');
+                    if (allNodes.length > 0) {
+                        const firstNode = allNodes[0];
+                        const firstNodeId = firstNode.getAttribute('id');
+                        if (firstNodeId && !firstNodeId.startsWith('message')) {
+                            loadNode(firstNodeId, true);
+                        }
+                    }
+                }
+                
+                // Emergency fallback: if no nodes were loaded after a delay, show all nodes
+                setTimeout(() => {
+                    // Always ensure node 0 is visible
+                    ensureNode0Visible(svgElement);
+                    
+                    console.log('Emergency check - loadedNodes.size:', loadedNodes.size, 'nodeIndex:', nodeIndex);
+                    
+                    // If very few or no nodes loaded, show everything
+                    if (nodeIndex === 0 || loadedNodes.size <= 1) {
+                        console.warn('No nodes loaded, showing all nodes as emergency fallback');
+                        allNodes.forEach((node) => {
+                            // Never hide node 0
+                            if (isNode0(node)) {
+                                ensureNode0Visible(svgElement);
+                                return;
+                            }
+                            const nodeId = node.getAttribute('id');
+                            if (nodeId && !nodeId.startsWith('message')) {
+                                const polygon = node.querySelector('polygon');
+                                if (polygon) {
+                                    node.setAttribute('opacity', '1');
+                                    node.style.opacity = '1';
+                                    const fullText = getNodeText(node);
+                                    if (fullText && fullText.length > 0) {
+                                        animateDecryptedText(node, fullText, svgElement, nodeId);
+                                    } else {
+                                        // Even without text, show edges after a delay
+                                        setTimeout(() => {
+                                            showEdgesFromNode(svgElement, nodeId);
+                                            triggerTargetNodeLoad(nodeId);
+                                        }, 100);
+                                    }
+                                }
+                            }
+                        });
+                        // Show all edges too
+                        const allEdgesFinal = svgElement.querySelectorAll('g.edge');
+                        allEdgesFinal.forEach((edge) => {
+                            edge.setAttribute('opacity', '1');
+                        });
+                    } else {
+                        // If some nodes loaded but not all, check if we need to show more
+                        console.log('Some nodes loaded, checking if more should be visible');
+                        // Show edges for all visible nodes
+                        allNodes.forEach((node) => {
+                            const nodeId = node.getAttribute('id');
+                            if (nodeId && !nodeId.startsWith('message')) {
+                                const opacity = node.getAttribute('opacity');
+                                if (opacity === '1' || opacity === null) {
+                                    showEdgesFromNode(svgElement, nodeId);
+                                }
+                            }
+                        });
+                    }
+                }, 3000); // Increased timeout to 3 seconds
+                
+                // Final pass: ensure all edges are shown (in case some were missed)
+                setTimeout(() => {
+                    console.log('Final pass: ensuring all edges are visible');
+                    const allEdgesFinal = svgElement.querySelectorAll('g.edge');
+                    allEdgesFinal.forEach((edge) => {
+                        // Check if edge is still hidden
+                        const opacity = edge.getAttribute('opacity');
+                        if (opacity === '0' || opacity === null) {
+                            // Check if both source and target nodes are visible
+                            const title = edge.querySelector('title');
+                            if (title) {
+                                const edgeText = title.textContent.trim();
+                                const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                                if (match) {
+                                    const sourceId = match[1];
+                                    const targetId = match[2];
+                                    
+                                    // Check if source node is visible
+                                    const sourceNode = findNodeById(sourceId);
+                                    const targetNode = findNodeById(targetId);
+                                    
+                                    if (sourceNode && targetNode) {
+                                        const sourceOpacity = sourceNode.getAttribute('opacity');
+                                        const targetOpacity = targetNode.getAttribute('opacity');
+                                        
+                                        // If both nodes are visible, show the edge
+                                        if ((sourceOpacity === '1' || sourceOpacity === null) && 
+                                            (targetOpacity === '1' || targetOpacity === null)) {
+                                            // Only show edges to polygon nodes (not message nodes unless show_message is checked)
+                                            const isMessageTarget = targetId.startsWith('message');
+                                            const showMessageCheckbox = document.getElementById('show_message');
+                                            if (!isMessageTarget || (showMessageCheckbox && showMessageCheckbox.checked)) {
+                                                edge.setAttribute('opacity', '1');
+                                                console.log('Showing missed edge:', edgeText);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }, nodeIndex * 50 + 1000); // Wait for all animations to potentially complete
+                
+                // Message nodes will be loaded automatically when arrows to them become visible
+                // via triggerTargetNodeLoad function
+                
+                // Debug: log if no nodes were processed
+                if (nodeIndex === 0) {
+                    console.error('No nodes were processed! Edge map:', edgeMap, 'All node IDs:', allNodeIds);
+                    // Always ensure node 0 is visible
+                    ensureNode0Visible(svgElement);
+                    
+                    // Emergency fallback: show all nodes immediately
+                    console.log('Emergency fallback: showing all nodes');
+                    const allPolygonNodes = svgElement.querySelectorAll('g.node');
+                    allPolygonNodes.forEach((node) => {
+                        // Never hide node 0
+                        if (isNode0(node)) {
+                            return;
+                        }
+                        const polygon = node.querySelector('polygon');
+                        if (polygon) {
+                            node.setAttribute('opacity', '1');
+                        }
+                    });
+                    const allMessageNodes = svgElement.querySelectorAll('g[id^="message"]');
+                    allMessageNodes.forEach((node) => {
+                        node.setAttribute('opacity', '1');
+                    });
+                    const allEdgesVisible = svgElement.querySelectorAll('g.edge');
+                    allEdgesVisible.forEach((edge) => {
+                        edge.setAttribute('opacity', '1');
+                    });
+                }
+            }, 100);
+        }
+        
+        function animateDecryptedText(nodeElement, finalText, svgElement, nodeId) {
+            // console.log('animateDecryptedText called for node:', nodeId, 'finalText:', finalText);
+            
+            // Store original text structure if needed, but we are just setting the text directly now
+            const textElements = nodeElement.querySelectorAll('text');
+            // console.log('Found', textElements.length, 'text elements in node');
+            const originalStructure = [];
+            textElements.forEach((textEl) => {
+                const tspans = textEl.querySelectorAll('tspan');
+                if (tspans.length > 0) {
+                    tspans.forEach((tspan) => {
+                        originalStructure.push({
+                            element: tspan,
+                            originalText: tspan.textContent || ''
+                        });
+                    });
+                } else {
+                    originalStructure.push({
+                        element: textEl,
+                        originalText: textEl.textContent || ''
+                    });
+                }
+            });
+            
+            if (originalStructure.length === 0) {
+                console.error('No text elements found for animation!');
+                // Even if no text, we must show edges to continue the chain
+                if (nodeId && svgElement) {
+                    const isMessageNode = nodeId.startsWith('message');
+                    if (!isMessageNode) {
+                        showEdgesFromNode(svgElement, nodeId, true);
+                    }
+                }
+                return;
+            }
+            
+            // Reset text to original immediately (no animation)
+            originalStructure.forEach((item) => {
+                item.element.textContent = item.originalText;
+                // Preserve any fill color that was set
+                const existingFill = item.element.getAttribute('fill');
+                if (existingFill) {
+                    item.element.setAttribute('fill', existingFill);
+                }
+            });
+            
+            // Show arrows FROM this node immediately
+            // This triggers the loading of the next nodes in the sequence via the main loop timing,
+            // but technically we just ensure edges are visible here.
+            if (nodeId && svgElement) {
+                const isMessageNode = nodeId.startsWith('message');
+                if (!isMessageNode) {
+                    // Show arrows FROM this node (to its children, including message nodes)
+                    showEdgesFromNode(svgElement, nodeId, true);
+                }
+            }
+        }
+        
+        function applyCompletionTextColor(svgElement) {
+            // Wait for SVG to fully render
+            setTimeout(() => {
+                // Find all completion/message nodes
+                const messageNodes = svgElement.querySelectorAll('g[id^="message"]');
+                
+                if (messageNodes.length === 0) {
+                    console.log('No message nodes found');
+                    return;
+                }
+                
+                console.log(`Found ${messageNodes.length} message nodes`);
+                
+                // Build a map of edges: target -> source
+                const edgeMap = new Map();
+                const allEdges = svgElement.querySelectorAll('g.edge');
+                
+                allEdges.forEach((edgeGroup) => {
+                    const title = edgeGroup.querySelector('title');
+                    if (title) {
+                        const edgeText = title.textContent.trim();
+                        // Graphviz edge title format: "sourceId -> targetId"
+                        const match = edgeText.match(/(\w+)\s*->\s*(\w+)/);
+                        if (match) {
+                            const sourceId = match[1];
+                            const targetId = match[2];
+                            // Only map edges that end at message nodes
+                            if (targetId.startsWith('message')) {
+                                edgeMap.set(targetId, sourceId);
+                                console.log(`Mapped edge: ${sourceId} -> ${targetId}`);
+                            }
+                        }
+                    }
+                });
+                
+                // Apply polygon node fill color to completion text
+                messageNodes.forEach((messageNode) => {
+                    const messageId = messageNode.getAttribute('id');
+                    if (!messageId) return;
+                    
+                    const sourceNodeId = edgeMap.get(messageId);
+                    
+                    if (!sourceNodeId) {
+                        console.log(`No source node found for message node: ${messageId}`);
+                        return;
+                    }
+                    
+                    console.log(`Processing message node ${messageId}, source: ${sourceNodeId}`);
+                    
+                    // Try different ID formats: n10, node10, etc.
+                    const possibleIds = [sourceNodeId, `n${sourceNodeId.replace(/^n/, '')}`, `node${sourceNodeId.replace(/^node/, '').replace(/^n/, '')}`];
+                    
+                    let sourceNode = null;
+                    for (const id of possibleIds) {
+                        sourceNode = svgElement.querySelector(`g.node[id="${id}"], g#${id}`);
+                        if (sourceNode) {
+                            console.log(`Found source node with ID: ${id}`);
+                            break;
+                        }
+                    }
+                    
+                    if (!sourceNode) {
+                        console.log(`Source node not found for: ${sourceNodeId} (tried: ${possibleIds.join(', ')})`);
+                        return;
+                    }
+                    
+                    const polygon = sourceNode.querySelector('polygon');
+                    if (!polygon) {
+                        console.log(`No polygon found in source node: ${sourceNodeId}`);
+                        return;
+                    }
+                    
+                    // Get fill color from polygon node - try multiple methods
+                    let fillColor = polygon.getAttribute('fill');
+                    
+                    // Try style attribute
+                    if (!fillColor || fillColor === 'none' || fillColor === 'transparent') {
+                        const styleAttr = polygon.getAttribute('style');
+                        if (styleAttr) {
+                            const fillMatch = styleAttr.match(/fill:\s*([^;]+)/);
+                            if (fillMatch) {
+                                fillColor = fillMatch[1].trim();
+                            }
+                        }
+                    }
+                    
+                    // Try computed style as last resort
+                    if (!fillColor || fillColor === 'none' || fillColor === 'transparent') {
+                        try {
+                            const computedStyle = window.getComputedStyle(polygon);
+                            fillColor = computedStyle.fill || computedStyle.getPropertyValue('fill');
+                        } catch (e) {
+                            console.log('Error getting computed style:', e);
+                        }
+                    }
+                    
+                    // Convert rgb() to hex if needed
+                    if (fillColor && fillColor.startsWith('rgb')) {
+                        fillColor = rgbToHex(fillColor);
+                    }
+                    
+                    console.log(`Fill color for ${sourceNodeId}: ${fillColor}`);
+                    
+                    // Apply polygon fill color to completion text
+                    if (fillColor && fillColor !== 'none' && fillColor !== 'transparent') {
+                        const textElements = messageNode.querySelectorAll('text, tspan');
+                        console.log(`Applying color ${fillColor} to ${textElements.length} text elements in ${messageId}`);
+                        textElements.forEach((textEl) => {
+                            textEl.setAttribute('fill', fillColor);
+                            textEl.style.fill = fillColor; // Also set style for better compatibility
+                        });
+                    } else {
+                        console.log(`Invalid fill color for ${sourceNodeId}: ${fillColor}`);
+                    }
+                });
+            }, 500); // Increased delay to ensure SVG is fully rendered
+        }
+        
+        function rgbToHex(rgb) {
+            // Parse rgb(r, g, b) or rgba(r, g, b, a) format
+            const match = rgb.match(/\d+/g);
+            if (match && match.length >= 3) {
+                const r = parseInt(match[0], 10);
+                const g = parseInt(match[1], 10);
+                const b = parseInt(match[2], 10);
+                return '#' + [r, g, b].map(x => {
+                    const hex = x.toString(16);
+                    return hex.length === 1 ? '0' + hex : hex;
+                }).join('');
+            }
+            return null;
+        }
+        
 
         let dot = b64DecodeUnicode("{{encoded_graphviz}}");
         if (dot) {
