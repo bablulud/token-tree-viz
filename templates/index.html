@@ -42,6 +42,14 @@
         #graphviz svg .node polygon {
             filter: drop-shadow(0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06));
         }
+        
+        /* Cap max-width on very large screens - stop responsive growth */
+        @media (min-width: 1920px) {
+            main > div {
+                max-width: 1600px !important;
+            }
+        }
+        
         .nav-link {
             @apply text-gray-600 hover:text-gray-900 font-medium transition-colors duration-200;
         }
@@ -301,7 +309,7 @@
 
     <!-- Main Content -->
     <main class="flex-grow">
-        <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8 lg:py-12">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8 lg:py-12">
             
             <div class="text-center mb-6 sm:mb-8 lg:mb-12">
                 <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3 sm:mb-4 px-2">LLM Token Tree Visualization</h1>
@@ -394,7 +402,7 @@
                     </form>
                 </div>
 
-                <div class="p-3 sm:p-4 lg:p-6 bg-white min-h-[400px] sm:min-h-[500px] flex justify-center items-center overflow-x-auto overflow-y-auto" id="visualization-container">
+                <div class="p-4 sm:p-6 lg:p-8 xl:p-10 bg-white min-h-[400px] sm:min-h-[500px] flex justify-center items-center overflow-x-auto overflow-y-auto" id="visualization-container">
                     <div id="graphviz" class="w-full text-center">
                         {% if error_message %}
                             <div class="text-red-600 flex flex-col items-center p-4 border border-red-200 rounded-lg bg-red-50">
@@ -1941,9 +1949,9 @@
         }
         
         function animateDecryptedText(nodeElement, finalText, svgElement, nodeId) {
-            // console.log('animateDecryptedText called for node:', nodeId, 'finalText:', finalText);
+            console.log('animateDecryptedText called for node:', nodeId, 'finalText:', finalText);
             
-            // Store original text structure if needed, but we are just setting the text directly now
+            // Store original text structure
             const textElements = nodeElement.querySelectorAll('text');
             // console.log('Found', textElements.length, 'text elements in node');
             const originalStructure = [];
@@ -1968,7 +1976,7 @@
                 console.error('No text elements found for animation!');
                 // Even if no text, we must show edges to continue the chain
                 if (nodeId && svgElement) {
-                    const isMessageNode = nodeId.startsWith('message');
+                    const isMessageNode = nodeId && nodeId.startsWith('message');
                     if (!isMessageNode) {
                         showEdgesFromNode(svgElement, nodeId, true);
                     }
@@ -1976,26 +1984,168 @@
                 return;
             }
             
-            // Reset text to original immediately (no animation)
-            originalStructure.forEach((item) => {
-                item.element.textContent = item.originalText;
-                // Preserve any fill color that was set
-                const existingFill = item.element.getAttribute('fill');
-                if (existingFill) {
-                    item.element.setAttribute('fill', existingFill);
+            // Apply decrypted text animation to all nodes
+            console.log('Applying decrypted text animation to node:', nodeId);
+                // Configuration for decrypted text animation
+                const speed = 120; // ms between iterations (increased for longer animation)
+                const initialScrambleIterations = 15; // number of scrambling iterations before revealing starts
+                const maxIterations = 10; // max random iterations before revealing
+                const sequential = true; // reveal one character at a time
+                const revealDirection = 'start'; // 'start', 'end', or 'center'
+                const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
+                
+                // Use the finalText parameter (which is the text to animate to)
+                // If not provided, fall back to combining text from structure
+                let combinedText = finalText || '';
+                if (!combinedText) {
+                    originalStructure.forEach((item) => {
+                        combinedText += item.originalText;
+                    });
                 }
-            });
-            
-            // Show arrows FROM this node immediately
-            // This triggers the loading of the next nodes in the sequence via the main loop timing,
-            // but technically we just ensure edges are visible here.
-            if (nodeId && svgElement) {
-                const isMessageNode = nodeId.startsWith('message');
-                if (!isMessageNode) {
-                    // Show arrows FROM this node (to its children, including message nodes)
-                    showEdgesFromNode(svgElement, nodeId, true);
+                
+                // Normalize: remove extra whitespace but preserve single spaces
+                combinedText = combinedText.replace(/\s+/g, ' ').trim();
+                
+                console.log('Combined text length:', combinedText.length, 'text:', combinedText);
+                console.log('Original structure:', originalStructure.map(s => ({text: s.originalText, length: s.originalText.length})));
+                
+                if (!combinedText || combinedText.trim().length === 0) {
+                    // No text to animate, just show edges
+                    console.log('No text to animate, returning');
+                    return;
                 }
-            }
+                
+                // Track revealed indices
+                const revealedIndices = new Set();
+                let currentIteration = 0;
+                let scrambleIteration = 0;
+                let intervalId = null;
+                let isScramblingPhase = true;
+                
+                // Get next index to reveal based on direction
+                const getNextIndex = (revealedSet) => {
+                    const textLength = combinedText.length;
+                    switch (revealDirection) {
+                        case 'start':
+                            return revealedSet.size;
+                        case 'end':
+                            return textLength - 1 - revealedSet.size;
+                        case 'center': {
+                            const middle = Math.floor(textLength / 2);
+                            const offset = Math.floor(revealedSet.size / 2);
+                            const nextIndex = revealedSet.size % 2 === 0 ? middle + offset : middle - offset - 1;
+                            if (nextIndex >= 0 && nextIndex < textLength && !revealedSet.has(nextIndex)) {
+                                return nextIndex;
+                            }
+                            // Fallback: find first unrevealed index
+                            for (let i = 0; i < textLength; i++) {
+                                if (!revealedSet.has(i)) return i;
+                            }
+                            return 0;
+                        }
+                        default:
+                            return revealedSet.size;
+                    }
+                };
+                
+                // Generate scrambled text
+                const shuffleText = (originalText, currentRevealed) => {
+                    const result = originalText.split('').map((char, i) => {
+                        if (char === ' ') return ' ';
+                        if (currentRevealed.has(i)) return originalText[i];
+                        return characters[Math.floor(Math.random() * characters.length)];
+                    }).join('');
+                    console.log('Shuffled text:', result.substring(0, 50) + '...');
+                    return result;
+                };
+                
+                // Update text in SVG elements
+                // Handle both single and multi-line text structures
+                const updateText = (textToDisplay) => {
+                    if (originalStructure.length === 0) return;
+                    
+                    // Calculate total original length to distribute text proportionally
+                    let totalOriginalLength = 0;
+                    originalStructure.forEach((item) => {
+                        totalOriginalLength += item.originalText.length;
+                    });
+                    
+                    if (totalOriginalLength === 0) {
+                        // Fallback: just update first element
+                        originalStructure[0].element.textContent = textToDisplay;
+                        return;
+                    }
+                    
+                    // Distribute text proportionally across elements
+                    let textIndex = 0;
+                    originalStructure.forEach((item, idx) => {
+                        const proportion = item.originalText.length / totalOriginalLength;
+                        const segmentLength = Math.ceil(textToDisplay.length * proportion);
+                        const segment = textToDisplay.substring(textIndex, textIndex + segmentLength);
+                        
+                        item.element.textContent = segment;
+                        
+                        // Preserve any fill color that was set
+                        const existingFill = item.element.getAttribute('fill');
+                        if (existingFill) {
+                            item.element.setAttribute('fill', existingFill);
+                        }
+                        
+                        textIndex += segmentLength;
+                    });
+                    
+                    console.log('Updated text elements, total length:', textToDisplay.length);
+                };
+                
+                // Immediately clear and scramble the text to start animation
+                // Start with scrambled text right away
+                updateText(shuffleText(combinedText, revealedIndices));
+                console.log('Animation started, initial scrambled text set');
+                
+                // Animation loop - start immediately
+                intervalId = setInterval(() => {
+                    if (isScramblingPhase) {
+                        // Initial scrambling phase before revealing starts
+                        updateText(shuffleText(combinedText, revealedIndices));
+                        scrambleIteration++;
+                        if (scrambleIteration >= initialScrambleIterations) {
+                            isScramblingPhase = false;
+                        }
+                    } else if (sequential) {
+                        if (revealedIndices.size < combinedText.length) {
+                            const nextIndex = getNextIndex(revealedIndices);
+                            revealedIndices.add(nextIndex);
+                            updateText(shuffleText(combinedText, revealedIndices));
+                        } else {
+                            // All characters revealed, show final text
+                            clearInterval(intervalId);
+                            updateText(combinedText);
+                            // Show edges for non-message nodes after animation completes
+                            if (nodeId && svgElement) {
+                                const isMessageNode = nodeId && nodeId.startsWith('message');
+                                if (!isMessageNode) {
+                                    showEdgesFromNode(svgElement, nodeId, true);
+                                }
+                            }
+                        }
+                    } else {
+                        // Non-sequential: random scrambling
+                        updateText(shuffleText(combinedText, revealedIndices));
+                        currentIteration++;
+                        if (currentIteration >= maxIterations) {
+                            clearInterval(intervalId);
+                            // Reveal all at once
+                            for (let i = 0; i < combinedText.length; i++) {
+                                revealedIndices.add(i);
+                            }
+                            updateText(combinedText);
+                        }
+                    }
+                    }, speed);
+                
+                
+                // Cleanup function (not needed here but good practice)
+                // The interval will clear itself when done
         }
         
         function applyCompletionTextColor(svgElement) {
