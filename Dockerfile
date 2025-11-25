@@ -1,24 +1,40 @@
+# Multi-stage build: Build React app first, then Python app
+FROM node:18-alpine AS frontend-builder
+
+WORKDIR /app
+
+# Copy package files and install dependencies
+COPY package*.json ./
+RUN npm ci
+
+# Copy source files and build
+# CRITICAL: Must copy templates because tailwind.config.js scans them for class names!
+COPY src/ ./src/
+COPY templates/ ./templates/
+COPY vite.config.js tailwind.config.js postcss.config.js ./
+RUN npm run build
+
+# Python app stage
 FROM python:3.9-slim
 
 WORKDIR /app
 
+# Install Python dependencies
 COPY requirements.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Install gunicorn
 RUN pip install gunicorn
 
-COPY . .
+# Copy Python application files
+COPY app.py token_tree.py token_tree_builder.py ./
+COPY templates/ ./templates/
 
-# Build the React app (optional if we just copy static/js/main.js, but good practice to be self-contained if we had the tools. 
-# Since we have static/js/main.js already built and committed/present, we can just use it.
-# But wait, node_modules is large and ignored usually. We should rely on the pre-built static/js/main.js
-# or install node and build. Given the environment, let's assume static/js/main.js is up to date or we rely on the local build we just did.
-# Actually, let's install nodejs to build in container to be safe, or just copy the local artifacts.
-# Copying local artifacts is risky if they are not in sync.
-# Let's check if static/js/main.js is there. Yes it is.
-# We'll trust the local build for now to keep image small, or just install node. 
-# Let's stick to Python only and assume the user ran the build locally (which we did).
+# Copy built React app from frontend-builder stage
+COPY --from=frontend-builder /app/static/ ./static/
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:real_app"]
+# Cloud Run requires the PORT environment variable
+ENV PORT=8080
 
+# Use PORT environment variable for Cloud Run compatibility
+CMD exec gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 0 app:real_app
