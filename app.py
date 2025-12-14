@@ -16,8 +16,7 @@ MAXIMUM_NUMBER_OF_RUNS = 100
 MAXIMUM_MAX_TOKENS = 50
 MAXIMUM_TOP_LOGPROBS = 10
 MAXIMUM_PROMPT_SIZE = 500
-# BASE_PATH = os.environ.get("BASE_PATH", "/project/ttv")
-BASE_PATH = "/project/ttv"
+BASE_PATH = os.environ.get("BASE_PATH", "/")
 
 app = Blueprint("app", __name__, template_folder="templates", static_folder="static")
 

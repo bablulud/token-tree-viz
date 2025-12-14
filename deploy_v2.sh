@@ -5,6 +5,15 @@
 
 set -e
 
+# Find gcloud and add to PATH if not already there
+if ! command -v gcloud &> /dev/null; then
+    if [ -f "$HOME/google-cloud-sdk/bin/gcloud" ]; then
+        export PATH="$HOME/google-cloud-sdk/bin:$PATH"
+    elif [ -f "/usr/local/bin/gcloud" ]; then
+        export PATH="/usr/local/bin:$PATH"
+    fi
+fi
+
 # Configuration
 SERVICE_NAME=${1:-"token-tree"}
 REGION=${2:-"us-central1"}
