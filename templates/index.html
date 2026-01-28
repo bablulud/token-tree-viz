@@ -470,8 +470,8 @@
     </header>
 
     <!-- Main Content -->
-    <main class="flex-grow">
-        <div class="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-5 py-6 sm:py-8 lg:py-12">
+    <main class="flex-grow" style="box-sizing: content-box; border-radius: 10px;">
+        <div class="max-w-[1600px] mx-auto px-6 sm:px-8 lg:px-12 py-8 sm:py-12 lg:py-16">
             
             <div class="text-center mb-6 sm:mb-8 lg:mb-12">
                 <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3 sm:mb-4 px-2">LLM Token Tree Visualization</h1>
@@ -484,8 +484,8 @@
                     <div id="react-laser-flow" class="laser-flow-react-root" data-glitch-text="TOKEN FLOW" style="display: none;"></div>
                 </div>
 
-                <div class="p-4 sm:p-6 lg:p-8 bg-gray-50 border-b border-gray-200 shadow-xl" style="box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);">
-                     <form method="get" action="{{BASE_PATH}}" class="space-y-4 sm:space-y-6">
+                <div class="bg-gray-50 shadow-xl grid font-medium text-right" style="box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.15), 0px 4px 12px 0px rgba(0, 0, 0, 0.15), 0px 4px 12px 0px rgba(0, 0, 0, 0.15), 0px 4px 12px 0px rgba(0, 0, 0, 0.15), 0px 4px 12px 0px rgba(0, 0, 0, 0.15), 0px 4px 12px 0px rgba(0, 0, 0, 0.15), 0px 4px 12px 0px rgba(0, 0, 0, 0.15); border-bottom: none; border-width: 0px; border-color: rgba(0, 0, 0, 0); border-style: solid; border-image: none; box-sizing: content-box; justify-items: stretch; align-items: flex-start; vertical-align: middle;">
+                     <form method="get" action="{{BASE_PATH}}" class="space-y-4 sm:space-y-6 w-full">
                         <div class="input-wrapper">
                             <textarea name="prompt" rows="3" placeholder=" " class="resize-y min-h-[80px]">{{prompt}}</textarea>
                             <label for="prompt">Prompt</label>
@@ -560,14 +560,14 @@
                         </div>
 
                         <div class="flex justify-end pt-4">
-                            <button type="submit" class="inline-flex justify-center py-3 px-6 sm:py-2.5 sm:px-6 border border-transparent shadow-sm text-sm sm:text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors min-h-[44px] w-full sm:w-auto touch-manipulation">
+                            <button type="submit" class="inline-flex justify-center py-3 px-6 sm:py-2.5 sm:px-6 border border-transparent shadow-sm text-sm sm:text-base font-medium rounded-md text-white bg-[#F23535] hover:bg-[#d32f2f] active:bg-[#d32f2f] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#F23535] transition-colors min-h-[44px] w-full sm:w-auto touch-manipulation">
                                 Generate Tree
                             </button>
                         </div>
                     </form>
                 </div>
 
-                <div class="p-4 sm:p-6 lg:p-8 xl:p-10 bg-white min-h-[400px] sm:min-h-[500px] flex justify-center items-center overflow-x-auto overflow-y-auto" id="visualization-container">
+                <div class="px-6 sm:px-8 lg:px-12 py-8 sm:py-12 lg:py-16 bg-white min-h-[400px] sm:min-h-[500px] flex flex-col justify-start items-center overflow-x-auto overflow-y-auto" id="visualization-container">
                     <div id="graphviz" class="w-full text-center">
                         {% if error_message %}
                             <div class="text-red-600 flex flex-col items-center p-4 border border-red-200 rounded-lg bg-red-50">

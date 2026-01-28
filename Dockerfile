@@ -12,7 +12,7 @@ RUN npm ci
 COPY src/ ./src/
 COPY templates/ ./templates/
 COPY vite.config.js tailwind.config.js postcss.config.js ./
-RUN npm run build
+RUN npm run build -- --logLevel info
 
 # Python app stage
 FROM python:3.9-slim

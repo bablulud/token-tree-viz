@@ -4,6 +4,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import DescriptionText from './components/DescriptionText';
 import FloatingLines from './components/FloatingLines';
+import FormTooltips from './components/FormTooltips';
 import './index.css';
 
 // Render Header
@@ -37,7 +38,7 @@ if (floatingLinesMount) {
   );
 }
 
-// Render Description Text with DecryptedText effect
+// Render Description Text
 const descriptionMount = document.getElementById('react-description-text');
 if (descriptionMount) {
   const descriptionRoot = ReactDOM.createRoot(descriptionMount);
@@ -47,4 +48,15 @@ if (descriptionMount) {
     </React.StrictMode>
   );
 }
+
+// Render Form Tooltips - wait for DOM to be ready
+const formTooltipsMount = document.createElement('div');
+formTooltipsMount.id = 'react-form-tooltips';
+document.body.appendChild(formTooltipsMount);
+const formTooltipsRoot = ReactDOM.createRoot(formTooltipsMount);
+formTooltipsRoot.render(
+  <React.StrictMode>
+    <FormTooltips />
+  </React.StrictMode>
+);
 
