@@ -46,7 +46,7 @@ def index():
 
     prompt = html.escape(request.args.get(
         "prompt",
-        "Once upon a time there was a kitten named "
+        "Once upon a time"
     ))
     prompt = prompt[:MAXIMUM_PROMPT_SIZE]
 

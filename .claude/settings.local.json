@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl:*)",
+      "Bash(python3 -c \"\nimport urllib.request\nimport os\n\n# Take screenshot using the page itself - save via Python\n# Check if we have any screenshot tools available\ntry:\n    from selenium import webdriver\n    print\\(''selenium available''\\)\nexcept:\n    print\\(''no selenium''\\)\n\ntry:\n    import subprocess\n    result = subprocess.run\\([''which'', ''screencapture''], capture_output=True, text=True\\)\n    print\\(f''screencapture: {result.stdout.strip\\(\\)}''\\)\nexcept:\n    pass\n\")",
+      "Bash(pip3 list:*)",
+      "Bash(osascript:*)",
+      "Bash(pip3 install:*)",
+      "Bash(# Check if there''s a venv or if we can use one ls \"\"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/.venv\"\" || ls \"\"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/venv\"\" || echo \"\"no venv found\"\" # Also check for pipx or brew installed playwright which playwright || npx --help)",
+      "Bash(.venv/bin/pip install:*)",
+      "Bash(.venv/bin/python:*)",
+      "Bash(npx:*)",
+      "Bash(bash:*)",
+      "Bash(pip install:*)",
+      "Bash(/Users/bablu/anaconda3/bin/python -m pip install:*)",
+      "Bash(/Users/bablu/anaconda3/bin/python:*)",
+      "Bash(/usr/bin/env bash:*)",
+      "Bash(\"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/.venv/bin/pip\" install -r \"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/requirements.txt\" -q)"
+    ]
+  }
+}
