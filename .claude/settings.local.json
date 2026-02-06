@@ -15,7 +15,11 @@
       "Bash(/Users/bablu/anaconda3/bin/python -m pip install:*)",
       "Bash(/Users/bablu/anaconda3/bin/python:*)",
       "Bash(/usr/bin/env bash:*)",
-      "Bash(\"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/.venv/bin/pip\" install -r \"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/requirements.txt\" -q)"
+      "Bash(\"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/.venv/bin/pip\" install -r \"/Users/bablu/Documents/Leveling Up Data Repo/Projects/token-tree/requirements.txt\" -q)",
+      "Bash(cat:*)",
+      "Bash(xargs:*)",
+      "mcp__9d9c7301-2208-4a99-a3cf-5d3eb0ad4e39__learn_threejs",
+      "mcp__9d9c7301-2208-4a99-a3cf-5d3eb0ad4e39__show_threejs_scene"
     ]
   }
 }
