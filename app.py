@@ -35,7 +35,7 @@ def index():
         top_logprobs = MAXIMUM_TOP_LOGPROBS
 
     show_token_id = bool(request.args.get("show_token_id") == "true")
-    show_log_prob = bool(request.args.get("show_log_prob") == "true")
+    show_log_prob = request.args.get("show_log_prob") == "true" if request.args else True
     show_gen_count = request.args.get("show_gen_count") is not None if request.args else True
     if request.args:
         show_message = bool(request.args.get("show_message") == "true")
@@ -50,28 +50,25 @@ def index():
     ))
     prompt = prompt[:MAXIMUM_PROMPT_SIZE]
 
-    print(f"token_tree_builder.run({prompt}, model={MODEL}, n={number_of_runs}, max_tokens={max_tokens}, top_logprobs={top_logprobs}, seed={seed})")
-    
     encoded_graphviz = ""
     error_message = None
-    if request.args: # Only generate if there are args (avoid auto-gen on first load if preferred, or generate default)
-         # Actually, the original app generates on load with defaults.
-         pass
-    
-    # We always generate for now to match the demo
-    try:
-        token_tree_builder = TokenTreeBuilder()
-        tree = token_tree_builder.run(prompt, model=MODEL, n=number_of_runs, max_tokens=max_tokens, top_logprobs=top_logprobs, seed=seed)
-        
-        print(f"in app show_token_id = {show_token_id}")
-        graphviz = tree.to_graphviz(show_token_id=show_token_id, show_log_prob=show_log_prob, show_gen_count=show_gen_count, show_message=show_message, top_down_tree=top_down_tree)
-        # print(graphviz)
-        encoded_graphviz = base64.b64encode(graphviz.encode('utf-8')).decode('utf-8')
-        # print(encoded_graphviz)
-    except Exception as e:
-        print(f"Error generating tree: {e}")
-        error_message = str(e)
-        # In a real app we might want to show an error message
+
+    if request.args:
+        print(f"token_tree_builder.run({prompt}, model={MODEL}, n={number_of_runs}, max_tokens={max_tokens}, top_logprobs={top_logprobs}, seed={seed})")
+
+        try:
+            token_tree_builder = TokenTreeBuilder()
+            tree = token_tree_builder.run(prompt, model=MODEL, n=number_of_runs, max_tokens=max_tokens, top_logprobs=top_logprobs, seed=seed)
+
+            print(f"in app show_token_id = {show_token_id}")
+            graphviz = tree.to_graphviz(show_token_id=show_token_id, show_log_prob=show_log_prob, show_gen_count=show_gen_count, show_message=show_message, top_down_tree=top_down_tree)
+            # print(graphviz)
+            encoded_graphviz = base64.b64encode(graphviz.encode('utf-8')).decode('utf-8')
+            # print(encoded_graphviz)
+        except Exception as e:
+            print(f"Error generating tree: {e}")
+            error_message = str(e)
+            # In a real app we might want to show an error message
 
     return render_template(
         "index.html",

@@ -1,5 +1,3 @@
-# LLM Token Tree Visualization: How It Works
-
 This post explains, in plain language, the visualization tool that ships with the repo at `/project/ttv`.
 
 ## 1. Tokens, Not Words
@@ -24,5 +22,3 @@ Seeing the tree teaches prompt engineering intuition:
 1. Run `python app.py -s` and visit `http://localhost:4173/project/ttv/`.
 2. Enter any prompt (e.g., *"How many r's are in strawberry?"*).
 3. Use the switches for token IDs, log probs, path counts, completions, and top-down layout.
-
-Happy exploring!

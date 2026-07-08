@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 node_modules
+
+# Local editor/IDE settings (user-specific paths, not for version control)
+.claude/settings.local.json
